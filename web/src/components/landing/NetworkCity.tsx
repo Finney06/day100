@@ -103,7 +103,7 @@ export function NetworkCity({ days, today }: { days: number[]; today: number }) 
             </div>
           </div>
         </div>
-        <canvas ref={canvas} aria-hidden className="absolute inset-0 size-full" />
+        <canvas ref={canvas} aria-hidden className="pointer-events-none absolute -inset-[15%] size-[130%]" />
         {/* Over it: today's roof, pulsing, the same way. */}
         <svg aria-hidden className="city-today pointer-events-none absolute inset-0 size-full overflow-visible">
           <polygon ref={mark} fill="rgb(255 255 255 / 0.14)" stroke="rgb(255 255 255 / 0.95)" strokeWidth={1.5} strokeLinejoin="round" />

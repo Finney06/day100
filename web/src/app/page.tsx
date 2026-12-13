@@ -53,15 +53,18 @@ export default function Home() {
   return (
     <div className="relative overflow-x-clip" style={{ background: `var(--grain-layer), ${PAGE_BG}, #02070a` }}>
       <header data-offscreen-pause className="relative z-10 mx-auto flex h-[72px] max-w-7xl items-center justify-between px-6 sm:h-[84px] sm:px-10">
-        <Link href="/" aria-label="Day 100 home">
+        <Link href="/" aria-label="Day 100 home" className="whitespace-nowrap">
           <Wordmark className="text-[22px] sm:text-[24px]" />
         </Link>
-        <nav className="flex items-center gap-6 text-sm text-mist/65">
-          <a href="#how" className="transition hover:text-mist">
+        <nav className="flex items-center gap-4 text-sm whitespace-nowrap text-mist/65 sm:gap-6">
+          <a href="#how" className="hidden transition hover:text-mist sm:inline">
             How it works
           </a>
           <a href="#personas" className="hidden transition hover:text-mist sm:inline">
             Personas
+          </a>
+          <a href={realmPage()} target="_blank" rel="noreferrer" className="transition hover:text-mist">
+            Badge wall<span aria-hidden> ↗</span>
           </a>
           <DisplayMenu />
         </nav>
@@ -74,14 +77,14 @@ export default function Home() {
             <div className="relative order-2 lg:order-1">
               <p className="inline-flex items-center gap-2.5 font-mono text-xs tracking-[0.16em] text-mint-pale uppercase">
                 <span className="live-dot" aria-hidden />
-                {today < 100 ? `Day ${Math.max(today, 0)} of 100 · ${left} ${left === 1 ? "day" : "days"} to go` : "Day 100 is here"}
+                {today < 100 ? `gno.land turns 100 days old on Dec 21 · ${left} ${left === 1 ? "day" : "days"} to go` : "gno.land is 100 days old"}
               </p>
               <h1 className="mt-5 font-display text-[clamp(42px,5.5vw,86px)] leading-[0.95] font-light tracking-[-0.05em]">
                 Your first <span className="grad-word font-semibold">100 days</span> on gno.land.
               </h1>
               <p className="mt-6 max-w-xl text-lg leading-relaxed text-mist/70">
-                Paste any address or @username. In about a minute you get the story of your first 100 days, a card to share,
-                and an on-chain badge to claim.
+                Paste any wallet address or @username and watch its first 100 days on gno.land play as a short story. Then
+                share your card and claim a numbered Day 100 badge, saved on gno.land for good.
               </p>
               <div className="mt-8 w-full max-w-xl">
                 <AddressForm />
@@ -152,6 +155,25 @@ export default function Home() {
         <section data-offscreen-pause id="how" className="mx-auto max-w-7xl scroll-mt-10 px-6 pb-28 sm:px-10">
           <h2 className="font-display text-[clamp(36px,4.6vw,60px)] leading-[0.95] font-light tracking-[-0.045em]">How it works</h2>
           <Steps />
+          <div className="glass mt-5 flex flex-col gap-5 rounded-[30px] p-7 sm:p-8 lg:flex-row lg:items-center lg:justify-between">
+            <div className="max-w-3xl">
+              <p className="font-mono text-xs tracking-[0.16em] text-mint-pale uppercase">Built on gno.land</p>
+              <p className="mt-3 leading-relaxed text-mist/70">
+                The badge lives in three open-source Gno packages, tested with 34 tests:{" "}
+                <span className="text-mist">milestone</span>, a reusable badge list any app can use;{" "}
+                <span className="text-mist">day100</span>, which gives out the badges and keeps the public wall and the top
+                apps board; and <span className="text-mist">tavern</span>, a guestbook only badge holders can sign.
+              </p>
+            </div>
+            <div className="flex shrink-0 flex-wrap gap-3">
+              <a href={realmPage()} target="_blank" rel="noreferrer" className="btn-ghost rounded-full px-5 py-2.5 text-sm">
+                See it on gno.land ↗
+              </a>
+              <a href="https://github.com/Finney06/day100" target="_blank" rel="noreferrer" className="btn-ghost rounded-full px-5 py-2.5 text-sm">
+                Read the code ↗
+              </a>
+            </div>
+          </div>
         </section>
 
         {/* Personas */}

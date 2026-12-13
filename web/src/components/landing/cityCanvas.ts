@@ -40,6 +40,9 @@ export interface City {
 }
 
 const CELLS = 100;
+/** How far the canvas overhangs its box on each side, as a share of the box. */
+export const BLEED = 0.15;
+
 /** Tallest tower, in CSS px. Heights follow a square-root scale: busy days stand out, quiet ones still show. */
 const MAX_H = 150;
 const TURN = -40;
@@ -83,12 +86,14 @@ export function createCity(canvas: HTMLCanvasElement, o: CityOptions): City {
   };
 
   const resize = () => {
+    // The canvas overhangs its box by BLEED on every side, so glows and tall towers fade
+    // out instead of being cut off by a hard edge. All drawing stays in box coordinates.
     const r = canvas.getBoundingClientRect();
-    W = r.width;
-    H = r.height;
+    W = r.width / (1 + 2 * BLEED);
+    H = r.height / (1 + 2 * BLEED);
     dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.max(1, Math.round(W * dpr));
-    canvas.height = Math.max(1, Math.round(H * dpr));
+    canvas.width = Math.max(1, Math.round(r.width * dpr));
+    canvas.height = Math.max(1, Math.round(r.height * dpr));
     draw(performance.now());
   };
   const ro = new ResizeObserver(resize);
@@ -140,17 +145,18 @@ export function createCity(canvas: HTMLCanvasElement, o: CityOptions): City {
     const facing = (nx: number, ny: number) => (nx * sz + ny * cz) * sx;
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, W, H);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.translate(W * BLEED, H * BLEED);
 
     // The glass plate, on a soft mint glow (a gradient, not a shadow blur: far cheaper to redraw).
     const half = S / 2 + 0.06 * S;
     const plate = roundedRect(-half, -half, half * 2, half * 2, 30).map(([x, y]) => proj(x, y, -1));
     const centre = proj(0, 0, -1);
-    const aura = ctx.createRadialGradient(centre[0], centre[1], S * 0.2, centre[0], centre[1], S * 0.95);
+    const aura = ctx.createRadialGradient(centre[0], centre[1], S * 0.2, centre[0], centre[1], S * 0.9);
     aura.addColorStop(0, "rgba(30,222,168,0.10)");
     aura.addColorStop(1, "rgba(30,222,168,0)");
     ctx.fillStyle = aura;
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(-W * BLEED, -H * BLEED, W * (1 + 2 * BLEED), H * (1 + 2 * BLEED));
     path(ctx, plate);
     const a = proj(-half, -half, -1);
     const b = proj(half, half, -1);

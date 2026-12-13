@@ -9,7 +9,7 @@ import { Tilt } from "./Tilt";
 const STEPS = [
   {
     title: "Reads the chain",
-    body: "Every transaction your address signed on gno.land mainnet and the Onyx testnet, straight from the public indexer. Nothing to sign to look.",
+    body: "Every transaction your address signed on gno.land mainnet and the Onyx testnet, read from gno.land's public indexer. You don't sign anything just to look.",
     art: <ChainArt />,
   },
   {
@@ -18,8 +18,8 @@ const STEPS = [
     art: <StoryArt />,
   },
   {
-    title: "Mints your badge",
-    body: "Claim an on-chain Day 100 badge from a realm anyone can read. For a newcomer, it's the perfect first transaction.",
+    title: "Gives you a badge",
+    body: "Claim your numbered Day 100 badge. It's saved on gno.land, it adds your name to a public wall, and other apps can check it. For a newcomer, it's a perfect first transaction.",
     art: <BadgeArt />,
   },
 ];
