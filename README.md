@@ -1,28 +1,75 @@
 # Day 100
 
-gno.land mainnet launched on September 12, 2026. On December 21, 2026 it
-turns 100 days old.
+**Your first 100 days on gno.land, played back as a story and sealed with an on-chain badge.**
 
-Day 100 turns any address's first 100 days on gno.land into a short story.
-The story covers:
+gno.land mainnet launched on September 12, 2026. On **December 21, 2026** it
+turns 100 days old. Day 100 is made for that moment. Paste any wallet address
+or @username, and its first 100 days play back as a short story. The story
+ends on a card to share and a numbered badge to claim on gno.land.
 
-- the first move;
-- transactions;
-- packages shipped;
-- lines of Gno;
-- the favourite realm;
-- the busiest hour;
-- a persona.
+| | |
+|---|---|
+| **Live app** | [first100days.vercel.app](https://first100days.vercel.app) |
+| **Realm on mainnet** | `gno.land/r/nym-finney001/day100` (going live before Dec 18) |
+| **Realm on testnet** | [onyx.testnets.gno.land/r/nym-finney001/day100](https://onyx.testnets.gno.land/r/nym-finney001/day100) (published Dec 13, waiting for the network's package approval) |
+| **Demo video** | _link_ |
 
-It ends on a card you can share and a badge you can claim on-chain. Each
-claim lands on a public wall and can carry a vote for the app that made your
-first 100 days.
+![The Day 100 start page](docs/hero.jpg)
 
-<!-- Links: fill in at submission -->
-- **Web app:** _link_
-- **Realm on mainnet:** `gno.land/r/nym-finney001/day100`
-- **Realm on testnet:** _link_
-- **Demo video:** _link_
+## Try it in 60 seconds
+
+1. Open **[first100days.vercel.app](https://first100days.vercel.app)** and
+   click the **builder** sample, or paste any `g1…` address or @username.
+2. Watch the story. Tap or swipe to move, and hold to pause. It ends on the
+   card.
+3. Press **Claim badge**. Adena signs one call to `r/day100`, and the badge
+   gets the next number.
+4. Open the realm on gno.land. The countdown, the wall, the Top apps board
+   and every badge page render right in gnoweb, without our website.
+5. Sign the **Tavern**, a guestbook only badge holders can sign. It's a
+   second realm that checks the badge with one call.
+
+![Five screens from a builder's story](docs/story.jpg)
+
+## Highlights
+
+- **Works for any address.** A builder sees their packages, lines of Gno and
+  busiest hour. A wallet with only a few transactions sees each move it
+  made. For a brand-new wallet, claiming the badge can be its first
+  transaction.
+- **Real data from both networks.** Every story is read from gno.land's
+  public indexer, on mainnet and on the Onyx testnet. Each address is ranked
+  against all 5,636 mainnet addresses (snapshot from Day 92).
+- **A badge other apps can build on.** `HasBadge(addr)` and `BadgeOf(addr)`
+  are public. The Tavern gates its guestbook on the badge with one import
+  and one call.
+- **Pages on gno.land itself.** The realm's `Render` serves the countdown,
+  the wall, the Top apps board and a page for every badge.
+- **Made to be shared.** Save the card as a 1080×1350 image or share it on
+  X. A shared link previews the sharer's own card on X, WhatsApp and
+  Telegram, and the numbers in it are sealed, so an edited link can't fake
+  them.
+- **Safe by design, and tested.** One badge per wallet, claims only from real
+  wallets, and no function that edits or deletes a badge. 34 tests cover
+  the three packages.
+- **Smooth on modest hardware.** The 3D glass design checks how well the
+  device copes, and switches to a lighter mode on older laptops and phones.
+
+## How it fits together
+
+```mermaid
+flowchart LR
+  V["Visitor"] -->|"address or @username"| W["Day 100 web app"]
+  W -->|"reads transactions"| I[("gno.land tx-indexer<br/>mainnet + Onyx")]
+  W -->|"resolves usernames"| N["r/sys/users"]
+  V -->|"Claim, signed in Adena"| D["r/day100"]
+  D -->|"Add"| M["p/milestone"]
+  T["r/tavern"] -->|"BadgeOf"| D
+  G["gnoweb"] -->|"Render"| D
+```
+
+Reading a story needs no wallet and stores nothing. Only claiming a badge or
+signing the Tavern writes to the chain, and you sign each one yourself.
 
 ## What's in this repo
 
@@ -168,7 +215,9 @@ gno test ./gno.land/p/nym-finney001/milestone ./gno.land/r/nym-finney001/day100 
    | Wanderer | everyone else |
 
 6. **Play the story** as 3D glass slides, and end on a card you can save as
-   an image or share on X. The story adapts to the address: a builder sees
+   an image or share on X. A shared link carries a sealed copy of the card's
+   numbers, so its preview on X, WhatsApp or Telegram shows that person's
+   card without reading the chain again. The story adapts to the address: a builder sees
    their packages, lines of Gno and busiest hour, while an address with only
    a few transactions sees each move it made, where it stands on gno.land,
    and the apps most people use.
@@ -207,6 +256,7 @@ Optional settings:
 | `NEXT_PUBLIC_DAY100_REALM` | `gno.land/r/nym-finney001/day100` |
 | `NEXT_PUBLIC_DAY100_NETWORK` | `onyx` (set `mainnet` for mainnet) |
 | `NEXT_PUBLIC_SITE_URL` | the site's own address, for share links |
+| `SHARE_SECRET` | none. A long random secret that seals the numbers in share links, so link previews can show each person's card. Without it, previews show a generic image |
 
 ## Publish the Gno packages
 

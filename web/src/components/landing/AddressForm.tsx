@@ -97,19 +97,28 @@ export function AddressForm() {
           {error}
         </p>
       ) : null}
-      <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 pl-2 text-sm text-mist/55">
+      <div className="mt-5 flex flex-wrap items-center gap-x-7 gap-y-3 pl-2 text-sm text-mist/55">
         <button
           type="button"
           onClick={connect}
           disabled={connecting}
-          className="inline-flex items-center gap-2 font-medium text-mist transition hover:text-mint disabled:opacity-60"
+          className="group inline-flex items-center gap-2 font-medium text-mist transition hover:text-mint disabled:opacity-60"
         >
-          <span className="live-dot" aria-hidden />
-          {connecting ? "Connecting…" : "Connect Adena instead"}
+          <svg aria-hidden viewBox="0 0 20 20" className="size-[18px] text-mint/90">
+            <path
+              d="M3.5 6.5A2 2 0 0 1 5.5 4.5h8.5v2M3.5 6.5v8a2 2 0 0 0 2 2h10a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1h-10a2 2 0 0 1-2-1Z"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinejoin="round"
+            />
+            <circle cx="13.25" cy="11.5" r="1.1" fill="currentColor" />
+          </svg>
+          {connecting ? "Connecting…" : "Use my Adena wallet"}
+          <span aria-hidden className="transition duration-300 group-hover:translate-x-1">
+            →
+          </span>
         </button>
-        <span aria-hidden className="text-mist/25">
-          /
-        </span>
         <span>
           Or try a sample:{" "}
           <Link href="/u/sample-architect" className="text-mist/80 underline decoration-mist/25 underline-offset-4 transition hover:text-mint">

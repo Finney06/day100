@@ -75,17 +75,31 @@ export default function Home() {
         <section data-offscreen-pause className="relative">
           <div className="mx-auto grid max-w-7xl items-center gap-2 px-6 pb-20 sm:px-10 lg:min-h-[calc(100svh-84px)] lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:gap-6 lg:pb-12">
             <div className="relative order-2 lg:order-1">
-              <p className="countdown">
-                <span className="countdown-num">{today < 100 ? left : 100}</span>
-                {today < 100 ? (
-                  <span>
-                    {left === 1 ? "day" : "days"} until gno.land turns 100 <span className="text-mist/45">·</span>{" "}
-                    <span className="text-mist">Dec 21</span>
-                  </span>
-                ) : (
-                  <span>days of gno.land, today</span>
-                )}
-              </p>
+              {/* The countdown as a progress line, not another pill: the address box is the one pill up here. */}
+              <div className="flex items-center gap-4">
+                <span aria-hidden className="relative h-[3px] w-24 shrink-0 rounded-full bg-white/10 sm:w-32">
+                  <span
+                    className="absolute inset-y-0 left-0 rounded-full"
+                    style={{
+                      width: `${Math.min(Math.max(today, 0), 100)}%`,
+                      background: "linear-gradient(90deg, #0f9a74 0%, #5ef2c2 70%, #c9fff0 100%)",
+                      boxShadow: "0 0 10px rgb(94 242 194 / 0.55)",
+                    }}
+                  />
+                </span>
+                <p className="text-[15px] text-mist/60">
+                  {today < 100 ? (
+                    <>
+                      <span className="font-display font-medium text-mist">
+                        {left} {left === 1 ? "day" : "days"}
+                      </span>{" "}
+                      until gno.land turns 100, on Dec 21
+                    </>
+                  ) : (
+                    <span className="font-display font-medium text-mist">gno.land is 100 days old</span>
+                  )}
+                </p>
+              </div>
               <h1 className="mt-5 font-display text-[clamp(42px,5.5vw,86px)] leading-[0.95] font-light tracking-[-0.05em]">
                 Your first <span className="grad-word font-semibold">100 days</span> on gno.land.
               </h1>
