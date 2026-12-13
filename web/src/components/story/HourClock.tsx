@@ -102,9 +102,9 @@ export function HourClock({ peak, className = "" }: { peak: number | null; class
           <stop offset="100%" stopColor="#6cf6ce" stopOpacity="0" />
         </radialGradient>
         <linearGradient id={`side-${id}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#1d4a40" />
-          <stop offset="55%" stopColor="#0a1f1b" />
-          <stop offset="100%" stopColor="#03100d" />
+          <stop offset="0%" stopColor="#7ff0cf" stopOpacity="0.35" />
+          <stop offset="55%" stopColor="#2a8f75" stopOpacity="0.22" />
+          <stop offset="100%" stopColor="#6f5fe0" stopOpacity="0.3" />
         </linearGradient>
         <linearGradient id={`bezel-${id}`} x1="0.2" y1="0" x2="0.8" y2="1">
           <stop offset="0%" stopColor="#d9fff2" stopOpacity="0.55" />
@@ -113,11 +113,11 @@ export function HourClock({ peak, className = "" }: { peak: number | null; class
         </linearGradient>
         <radialGradient id={`well-${id}`} cx="50%" cy="42%" r="60%">
           <stop offset="70%" stopColor="#000000" stopOpacity="0" />
-          <stop offset="100%" stopColor="#000000" stopOpacity="0.55" />
+          <stop offset="100%" stopColor="#0a2a24" stopOpacity="0.3" />
         </radialGradient>
         <radialGradient id={`dome-${id}`} cx="38%" cy="18%" r="70%">
-          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.22" />
-          <stop offset="45%" stopColor="#ffffff" stopOpacity="0.04" />
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.3" />
+          <stop offset="45%" stopColor="#ffffff" stopOpacity="0.06" />
           <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
         </radialGradient>
         <radialGradient id={`shadow-${id}`}>
@@ -141,11 +141,11 @@ export function HourClock({ peak, className = "" }: { peak: number | null; class
       <ellipse cx={C} cy={C + 16} rx={92} ry={84} fill={`url(#shadow-${id})`} />
       <circle cx={C} cy={C} r={100} fill={`url(#halo-${id})`} />
       <circle cx={C} cy={C + 6} r={FACE + 2} fill={`url(#side-${id})`} />
-      <circle cx={C} cy={C} r={FACE + 2} fill="#0b1f1b" stroke={`url(#rim-${id})`} strokeWidth={1.4} />
+      <circle cx={C} cy={C} r={FACE + 2} fill="#cffff0" fillOpacity={0.07} stroke={`url(#rim-${id})`} strokeWidth={1.4} />
       <circle cx={C} cy={C} r={FACE - 2.5} fill="none" stroke={`url(#bezel-${id})`} strokeWidth={6} />
-      <circle cx={C} cy={C} r={FACE - 6} fill="#04100d" />
+      <circle cx={C} cy={C} r={FACE - 6} fill="#9ff5db" fillOpacity={0.06} />
       <circle cx={C} cy={C} r={FACE - 6} fill={`url(#face-${id})`} />
-      <circle cx={C} cy={C} r={FACE - 6} fill={`url(#well-${id})`} stroke="#000000" strokeOpacity={0.5} strokeWidth={1} />
+      <circle cx={C} cy={C} r={FACE - 6} fill={`url(#well-${id})`} stroke="#ffffff" strokeOpacity={0.12} strokeWidth={1} />
       <path d={arc(-64, -20, FACE - 1)} fill="none" stroke="#ffffff" strokeOpacity={0.55} strokeWidth={1.4} strokeLinecap="round" />
 
       {/* A glow on the glass that follows the hand */}

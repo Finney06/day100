@@ -86,7 +86,9 @@ export function DisplayMenu({
               // Nearly solid: inside the story frame a backdrop blur can't reach the slide
               // behind the panel, so the panel itself has to hide it to stay readable.
               background: "linear-gradient(160deg, rgb(30 50 46 / 0.95) 0%, rgb(12 22 24 / 0.96) 50%, rgb(14 16 28 / 0.97) 100%)",
-              ...(variant === "story" ? { width: "min(17.5rem, calc(var(--u) * 88))" } : null),
+              // In the story the button has the play and close buttons to its right, so the
+              // panel lines up with the frame's right edge instead of the button's, and fits.
+              ...(variant === "story" ? { width: "calc(var(--u) * 88)", right: "calc(var(--u) * -23.5)" } : null),
             }}
           >
             <p className="font-mono text-[10px] tracking-[0.16em] text-mint-pale/80 uppercase">Display</p>

@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Image from "next/image";
 import { useState } from "react";
 import { CssHundred } from "./CssHundred";
 
@@ -22,10 +23,15 @@ export function GlassHundred({ variant = "slide", className = "" }: { variant?: 
     <>
       <div
         aria-hidden
-        className={`pointer-events-none absolute inset-0 transition-opacity duration-1000 ${state === "loading" ? "opacity-100" : "opacity-0"} ${className}`}
+        className={`pointer-events-none absolute inset-0 transition-opacity duration-1000 ${state === "loading" ? "opacity-100" : "opacity-0 delay-500"} ${className}`}
       >
+        {variant === "hero" ? (
+          // A still of the 3D "100", shown with the page, so it's there at once; the live
+          // one takes over invisibly as soon as it has loaded.
+          <Image src="/hundred-hero.png" alt="" fill priority sizes="(min-width: 1024px) 560px, 90vw" className="object-contain" />
+        ) : null}
         <div
-          className="absolute left-1/2 aspect-[2/1] w-[62%] -translate-x-1/2 -translate-y-1/2 animate-pulse rounded-full blur-3xl"
+          className="absolute left-1/2 aspect-[2/1] w-[62%] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl" hidden={variant === "hero"}
           style={{ top: glowTop, background: "radial-gradient(closest-side at 30% 50%, rgb(94 242 194 / 0.35), transparent), radial-gradient(closest-side at 72% 50%, rgb(140 120 255 / 0.32), transparent)" }}
         />
       </div>
