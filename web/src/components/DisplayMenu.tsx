@@ -2,10 +2,10 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { setFxChoice, setGrain, useDisplay, type FxChoice } from "@/lib/display";
+import { setFxChoice, useDisplay, type FxChoice } from "@/lib/display";
 
 /**
- * A small sliders button that opens the display settings: film grain on or off, and the
+ * A small sliders button that opens the display settings: the
  * effects level (Auto, Full, Lite). "page" sits in the start page header; "story" matches
  * the round glass buttons in the story player, which pauses while the panel is open.
  */
@@ -16,7 +16,7 @@ export function DisplayMenu({
   variant?: "page" | "story";
   onOpenChange?: (open: boolean) => void;
 }) {
-  const { fx, choice, grain } = useDisplay();
+  const { fx, choice } = useDisplay();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const panel = useId();
@@ -91,18 +91,6 @@ export function DisplayMenu({
           >
             <p className="font-mono text-[10px] tracking-[0.16em] text-mint-pale/80 uppercase">Display</p>
 
-            <Row label="Film grain">
-              <Segmented
-                label="Film grain"
-                value={grain ? "on" : "off"}
-                options={[
-                  ["on", "On"],
-                  ["off", "Off"],
-                ]}
-                onChange={(v) => setGrain(v === "on")}
-              />
-            </Row>
-
             <Row label="Effects">
               <Segmented
                 label="Effects"
@@ -125,8 +113,7 @@ export function DisplayMenu({
               ) : null}
               Lite keeps the design but drops the live glass blur and floating lights, so older laptops and phones stay
               smooth.
-              {fx === "lite" ? " It also hides the film grain, so switch Effects to Full to compare grain on and off." : null}
-            </p>
+                          </p>
           </motion.div>
         ) : null}
       </AnimatePresence>

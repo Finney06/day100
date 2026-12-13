@@ -112,7 +112,7 @@ export function NetworkCity({ days, today }: { days: number[]; today: number }) 
 
       <div className="mx-auto mt-2 flex max-w-[460px] items-center justify-between gap-4 rounded-2xl border border-white/10 bg-white/[0.04] px-5 py-3.5" aria-live="polite">
         <div className="min-w-0">
-          <p className="font-mono text-[11px] tracking-[0.14em] text-mint-pale/80 uppercase">
+          <p className="kicker text-[14px]">
             Day {day} · {dateOf(day)}
             {day === busiest ? " · busiest" : day === today ? " · today" : ""}
           </p>
@@ -120,7 +120,7 @@ export function NetworkCity({ days, today }: { days: number[]; today: number }) 
             {fmt(days[day] ?? 0)} <span className="text-base text-mist/55">{plural(days[day] ?? 0, "transaction")}</span>
           </p>
         </div>
-        <p className="shrink-0 text-right font-mono text-[10px] leading-relaxed tracking-[0.12em] text-mist/45 uppercase">
+        <p className="shrink-0 text-right text-[12.5px] leading-snug text-mist/45">
           <span className="pointer-coarse:hidden">Point at a tower</span>
           <span className="hidden pointer-coarse:inline">Tap a tower</span>
           <br />

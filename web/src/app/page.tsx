@@ -75,9 +75,16 @@ export default function Home() {
         <section data-offscreen-pause className="relative">
           <div className="mx-auto grid max-w-7xl items-center gap-2 px-6 pb-20 sm:px-10 lg:min-h-[calc(100svh-84px)] lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:gap-6 lg:pb-12">
             <div className="relative order-2 lg:order-1">
-              <p className="inline-flex items-center gap-2.5 font-mono text-xs tracking-[0.16em] text-mint-pale uppercase">
-                <span className="live-dot" aria-hidden />
-                {today < 100 ? `gno.land turns 100 days old on Dec 21 · ${left} ${left === 1 ? "day" : "days"} to go` : "gno.land is 100 days old"}
+              <p className="countdown">
+                <span className="countdown-num">{today < 100 ? left : 100}</span>
+                {today < 100 ? (
+                  <span>
+                    {left === 1 ? "day" : "days"} until gno.land turns 100 <span className="text-mist/45">·</span>{" "}
+                    <span className="text-mist">Dec 21</span>
+                  </span>
+                ) : (
+                  <span>days of gno.land, today</span>
+                )}
               </p>
               <h1 className="mt-5 font-display text-[clamp(42px,5.5vw,86px)] leading-[0.95] font-light tracking-[-0.05em]">
                 Your first <span className="grad-word font-semibold">100 days</span> on gno.land.
@@ -89,9 +96,16 @@ export default function Home() {
               <div className="mt-8 w-full max-w-xl">
                 <AddressForm />
               </div>
-              <p className="mt-6 font-mono text-[11px] tracking-[0.14em] text-mist/40 uppercase">
-                Public chain data only · Nothing stored · Free
-              </p>
+              <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-mist/50">
+                {["Public chain data only", "Nothing stored", "Free"].map((t) => (
+                  <li key={t} className="inline-flex items-center gap-1.5">
+                    <svg aria-hidden viewBox="0 0 16 16" className="size-3.5 text-mint/80">
+                      <path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                    {t}
+                  </li>
+                ))}
+              </ul>
             </div>
 
             <div className="relative order-1 h-[min(36vh,320px)] lg:order-2 lg:h-[min(76svh,600px)]">
@@ -108,13 +122,13 @@ export default function Home() {
                   <div key={f.label} className="text-center">
                     <dt className="sr-only">{f.label}</dt>
                     <dd className="font-display text-[26px] leading-none font-normal tracking-[-0.03em]">{f.value}</dd>
-                    <dd aria-hidden className="mt-1.5 font-mono text-[10px] tracking-[0.14em] text-mist/50 uppercase">
+                    <dd aria-hidden className="mt-1.5 text-[12.5px] text-mist/55">
                       {f.label}
                     </dd>
                   </div>
                 ))}
-                <p className="col-span-3 mt-2 text-center font-mono text-[10px] tracking-[0.14em] text-mint-pale/70 uppercase">
-                  gno.land mainnet · Day 0 to Day {net.day}
+                <p className="col-span-3 mt-2 border-t border-white/10 pt-2.5 text-center text-[12.5px] text-mist/55">
+                  On gno.land mainnet, from launch to <span className="kicker text-[13px]">Day {net.day}</span>
                 </p>
               </dl>
             </div>
@@ -124,7 +138,7 @@ export default function Home() {
         {/* Sample cards */}
         <section data-offscreen-pause className="mx-auto max-w-7xl px-6 pb-28 sm:px-10">
           <div className="text-center">
-            <p className="font-mono text-xs tracking-[0.16em] text-mint-pale uppercase">Your card</p>
+            <p className="kicker">Your card</p>
             <h2 className="mt-4 font-display text-[clamp(36px,4.6vw,64px)] leading-[0.95] font-light tracking-[-0.045em]">
               One glass pass. <span className="grad-word font-semibold">Yours to share.</span>
             </h2>
@@ -136,7 +150,7 @@ export default function Home() {
         <section data-offscreen-pause className="mx-auto max-w-7xl px-6 pb-28 sm:px-10">
           <div className="glass grid items-center gap-14 rounded-[40px] px-7 py-14 sm:px-14 lg:grid-cols-2">
             <div>
-              <p className="font-mono text-xs tracking-[0.16em] text-mint-pale uppercase">Every tower is a day</p>
+              <p className="kicker">Every tower is a day</p>
               <h2 className="mt-5 font-display text-[clamp(40px,5.6vw,76px)] leading-[0.92] font-light tracking-[-0.05em]">
                 gno.land is <span className="grad-word font-semibold">{Math.min(Math.max(today, 0), 100)} days</span> old.
               </h2>
@@ -157,7 +171,7 @@ export default function Home() {
           <Steps />
           <div className="glass mt-5 flex flex-col gap-5 rounded-[30px] p-7 sm:p-8 lg:flex-row lg:items-center lg:justify-between">
             <div className="max-w-3xl">
-              <p className="font-mono text-xs tracking-[0.16em] text-mint-pale uppercase">Built on gno.land</p>
+              <p className="kicker">Built on gno.land</p>
               <p className="mt-3 leading-relaxed text-mist/70">
                 The badge lives in three open-source Gno packages, tested with 34 tests:{" "}
                 <span className="text-mist">milestone</span>, a reusable badge list any app can use;{" "}
@@ -204,7 +218,7 @@ export default function Home() {
                         >
                           <PixelSvg rows={GLYPHS[id]} gap={0.14} className="size-8 drop-shadow-[0_1px_2px_rgb(0_0_0/0.45)] sm:size-9" />
                         </span>
-                        <span className="font-mono text-[11px] tracking-[0.14em] text-mist/35" aria-label={`Rule ${i + 1}`}>
+                        <span className="font-display text-[15px] font-medium text-mist/35" aria-label={`Rule ${i + 1}`}>
                           {String(i + 1).padStart(2, "0")}
                         </span>
                       </div>
@@ -228,7 +242,7 @@ export default function Home() {
                   }}
                 >
                   <span aria-hidden className="sheen-sweep absolute inset-y-0 left-0 w-1/2 opacity-70" />
-                  <p className="relative font-mono text-xs tracking-[0.14em] uppercase">Which one are you?</p>
+                  <p className="relative font-display text-[15px] font-medium">Which one are you?</p>
                   <p className="relative font-display text-2xl font-semibold tracking-[-0.03em]">
                     See a sample story{" "}
                     <span aria-hidden className="inline-block transition duration-300 group-hover:translate-x-1.5">
@@ -252,7 +266,7 @@ export default function Home() {
               Data comes from gno.land&apos;s public tx-indexer.
             </p>
           </div>
-          <nav aria-label="More about Day 100" className="flex flex-wrap gap-x-7 gap-y-3 font-mono text-xs tracking-[0.12em] uppercase md:justify-end">
+          <nav aria-label="More about Day 100" className="flex flex-wrap gap-x-7 gap-y-3 text-sm md:justify-end">
             <a href="#how" className="transition hover:text-mist">
               How it works
             </a>

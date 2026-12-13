@@ -76,6 +76,8 @@ export function createCity(canvas: HTMLCanvasElement, o: CityOptions): City {
   let raf = 0;
   /** What was drawn last, front-most last: the shapes to test the pointer against. */
   let shapes: { day: number; polys: Pt[][] }[] = [];
+  /** Roofs that nearer towers cover completely, front-most last. Pointing at one picks it. */
+  let hidden: { day: number; roof: Pt[] }[] = [];
 
   const frame = (now: number) => {
     raf = 0;
@@ -187,7 +189,26 @@ export function createCity(canvas: HTMLCanvasElement, o: CityOptions): City {
     const drawn: typeof shapes = [];
     let todayTop: Pt[] | null = null;
 
+    // The focused tower's outline on screen: nearer towers that overlap it turn see-through,
+    // so a day in the back row can still be read.
+    const boxOf = (d: number, h: number) => {
+      const x0 = -S / 2 + (d % 10) * (cell + gap);
+      const y0 = -S / 2 + Math.floor(d / 10) * (cell + gap);
+      const pts = [0, h].flatMap((z) => [proj(x0, y0, z), proj(x0 + cell, y0, z), proj(x0, y0 + cell, z), proj(x0 + cell, y0 + cell, z)]);
+      const xs = pts.map((q) => q[0]);
+      const ys = pts.map((q) => q[1]);
+      return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+    };
+    const fb = focus !== null && target[focus] > 0 ? boxOf(focus, lift[focus] + target[focus]) : null;
+    let pastFocus = false;
+
     for (const { d } of order) {
+      ctx.globalAlpha = 1;
+      if (fb && pastFocus && target[d] > 0) {
+        const b = boxOf(d, lift[d] + target[d]);
+        if (b[0] < fb[2] && b[2] > fb[0] && b[1] < fb[3] && b[3] > fb[1]) ctx.globalAlpha = 0.2;
+      }
+      if (d === focus) pastFocus = true;
       const x0 = -S / 2 + (d % 10) * (cell + gap);
       const y0 = -S / 2 + Math.floor(d / 10) * (cell + gap);
       const x1 = x0 + cell;
@@ -279,7 +300,17 @@ export function createCity(canvas: HTMLCanvasElement, o: CityOptions): City {
       if (isToday) todayTop = roof;
     }
 
+    ctx.globalAlpha = 1;
     shapes = drawn;
+    // A hidden day stays pickable while focused, even once its lift peeks it out.
+    const wasHidden = new Set(hidden.map((h) => h.day));
+    hidden = [];
+    drawn.forEach((sh, i) => {
+      const roof = sh.polys[sh.polys.length - 1];
+      const c: Pt = [roof.reduce((a, q) => a + q[0], 0) / roof.length, roof.reduce((a, q) => a + q[1], 0) / roof.length];
+      const covered = drawn.slice(i + 1).some((later) => later.polys.some((q) => inside(q, c[0], c[1])));
+      if (covered || (sh.day === focus && wasHidden.has(sh.day))) hidden.push({ day: sh.day, roof });
+    });
     o.onView?.({ turn: TURN + TURN_SPAN * tilt.x, tilt: TILT - TILT_SPAN * tilt.y, today: todayTop });
     return moving;
   }
@@ -300,6 +331,9 @@ export function createCity(canvas: HTMLCanvasElement, o: CityOptions): City {
       wake();
     },
     hit(x, y) {
+      for (let i = hidden.length - 1; i >= 0; i--) {
+        if (inside(hidden[i].roof, x, y)) return hidden[i].day;
+      }
       for (let i = shapes.length - 1; i >= 0; i--) {
         if (shapes[i].polys.some((p) => inside(p, x, y))) return shapes[i].day;
       }

@@ -435,6 +435,46 @@ body {
     color: rgb(220 255 245 / 0.58);
   }
 
+  /* Section kickers: the display face, sentence case, in the glass gradient. */
+  .kicker {
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    background: linear-gradient(100deg, #c9fff0 0%, #7ef0cc 45%, #b9a8ff 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* The countdown chip above the hero headline. */
+  .countdown {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    padding: 5px 18px 5px 5px;
+    border-radius: 999px;
+    font-size: 15px;
+    color: rgb(226 240 236 / 0.82);
+    background: linear-gradient(160deg, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.03));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), inset 0 0 0 1px rgb(255 255 255 / 0.08), 0 12px 30px -16px rgb(30 222 168 / 0.5);
+  }
+  .countdown-num {
+    display: grid;
+    place-items: center;
+    min-width: 34px;
+    height: 34px;
+    padding: 0 9px;
+    border-radius: 999px;
+    font-family: var(--font-display);
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    color: #03261c;
+    background: radial-gradient(120% 120% at 30% 18%, #e6fff7 0%, #6cf0c8 45%, #0f9a74 100%);
+    box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.9), 0 6px 16px -6px rgb(40 220 170 / 0.8);
+  }
+
   .live-dot {
     position: relative;
     display: inline-block;
@@ -748,19 +788,13 @@ body {
    glass blurs it and text stays crisp, and scrolling never re-blends a screen-sized
    overlay. Pages put var(--grain-layer) first in their background list. */
 
+/* Film grain is retired: the clean glass look won. The hooks stay so pages keep working. */
 :root {
-  --grain-layer: url("/noise.png") 0 0 / 160px;
-}
-
-html[data-grain="off"],
-html[data-fx="lite"] {
   --grain-layer: linear-gradient(transparent, transparent);
 }
 
-html[data-grain="off"] :is(.grain, .grain-fixed)::after,
-html[data-fx="lite"] :is(.grain, .grain-fixed)::after,
-html[data-grain="off"] .holo-grain,
-html[data-fx="lite"] .holo-grain {
+:is(.grain, .grain-fixed)::after,
+.holo-grain {
   display: none;
 }
 
