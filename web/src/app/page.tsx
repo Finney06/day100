@@ -215,7 +215,7 @@ export default function Home() {
               tells you why.
             </p>
           </div>
-          <ul className="mt-12 grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <ul className="mt-12 grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 lg:grid-cols-4">
             {RULES.map(({ id, rule }, i) => {
               const p = PERSONAS[id];
               return (

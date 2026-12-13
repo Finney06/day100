@@ -260,7 +260,7 @@ export default function GlassHundredScene({
     <div
       ref={host}
       aria-hidden
-      className={`absolute inset-0 transition-opacity duration-1000 ${ready && !failed ? "opacity-100" : "opacity-0"} ${className}`}
+      className={`absolute inset-0 transition-opacity duration-500 ${ready && !failed ? "opacity-100" : "opacity-0"} ${className}`}
       style={{ WebkitMaskImage: mask, maskImage: mask }}
     />
   );
