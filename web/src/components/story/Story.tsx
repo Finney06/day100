@@ -33,7 +33,8 @@ export function Story({ stats }: { stats: WrappedStats }) {
 
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), 3400);
+    // Longer messages stay up longer, so there's time to read them.
+    const t = setTimeout(() => setToast(null), Math.min(7000, 2600 + toast.length * 35));
     return () => clearTimeout(t);
   }, [toast]);
 
@@ -50,16 +51,22 @@ export function Story({ stats }: { stats: WrappedStats }) {
       initialIndex={Number.isFinite(view.slide) ? view.slide : 0}
       initiallyPaused={view.paused}
       overlay={
-        <div className="pointer-events-none absolute inset-x-0 bottom-[calc(var(--u)*24)] z-40 flex justify-center px-6" aria-live="polite">
+        // Under the progress bars, never over the card's buttons.
+        <div className="pointer-events-none absolute inset-x-0 top-[calc(var(--u)*21)] z-40 flex justify-center px-[calc(var(--u)*5)]" aria-live="polite">
           <AnimatePresence>
             {toast ? (
               <motion.p
                 key={toast}
-                initial={{ opacity: 0, y: 12, scale: 0.96 }}
+                initial={{ opacity: 0, y: -10, scale: 0.97 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 8 }}
+                exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-                className="glass t-body rounded-full px-5 py-3 text-center font-medium text-white"
+                // Nearly solid: a blur can't reach the slide behind it inside the story frame.
+                className="t-body max-w-full rounded-2xl px-5 py-3 text-center font-medium text-white"
+                style={{
+                  background: "linear-gradient(160deg, rgb(30 50 46 / 0.96) 0%, rgb(12 22 24 / 0.97) 55%, rgb(14 16 28 / 0.98) 100%)",
+                  boxShadow: "inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 0 0 1px rgb(255 255 255 / 0.09), 0 18px 40px -18px rgb(0 0 0 / 0.8)",
+                }}
               >
                 {toast}
               </motion.p>

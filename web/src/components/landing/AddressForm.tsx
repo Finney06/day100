@@ -79,11 +79,11 @@ export function AddressForm() {
           spellCheck={false}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? "address-error" : undefined}
-          className="h-14 min-w-0 flex-1 rounded-full bg-transparent px-5 font-mono text-[15px] text-mist transition outline-none placeholder:text-mist/40 focus:bg-white/[0.05]"
+          className="box-border h-14 min-h-14 w-full min-w-0 flex-1 rounded-full border border-white/12 bg-white/[0.05] px-5 font-mono text-[15px] text-mist transition outline-none placeholder:text-mist/45 focus:border-mint/50 focus:bg-white/[0.07] sm:w-auto sm:border-transparent sm:bg-transparent sm:focus:border-transparent sm:focus:bg-white/[0.05]"
         />
         <button
           type="submit"
-          className="h-14 shrink-0 rounded-full px-7 font-semibold text-[#03261c] transition hover:brightness-105 active:scale-[0.98]"
+          className="h-14 w-full shrink-0 rounded-full px-7 sm:w-auto font-semibold text-[#03261c] transition hover:brightness-105 active:scale-[0.98]"
           style={{
             background: "radial-gradient(120% 140% at 30% 0%, #e6fff7 0%, #8af7d6 38%, #36dcaa 100%)",
             boxShadow: "inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 -3px 8px rgb(0 100 72 / 0.35), 0 16px 36px -12px rgb(60 230 180 / 0.6)",

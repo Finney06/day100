@@ -76,8 +76,8 @@ export default function Home() {
           <div className="mx-auto grid max-w-7xl items-center gap-2 px-6 pb-20 sm:px-10 lg:min-h-[calc(100svh-84px)] lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:gap-6 lg:pb-12">
             <div className="relative order-2 lg:order-1">
               {/* The countdown as a progress line, not another pill: the address box is the one pill up here. */}
-              <div className="flex items-center gap-4">
-                <span aria-hidden className="relative h-[3px] w-24 shrink-0 rounded-full bg-white/10 sm:w-32">
+              <div className="flex items-center gap-3 sm:gap-4">
+                <span aria-hidden className="relative h-[3px] w-10 shrink-0 rounded-full bg-white/10 sm:w-32">
                   <span
                     className="absolute inset-y-0 left-0 rounded-full"
                     style={{
@@ -87,7 +87,7 @@ export default function Home() {
                     }}
                   />
                 </span>
-                <p className="text-[15px] text-mist/60">
+                <p className="text-[13.5px] leading-snug text-mist/60 sm:text-[15px]">
                   {today < 100 ? (
                     <>
                       <span className="font-display font-medium text-mist">

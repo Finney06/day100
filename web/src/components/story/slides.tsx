@@ -639,10 +639,10 @@ function HourSlide({ ctx }: { ctx: StoryContext }) {
       <Kicker>When you show up</Kicker>
       <Words text={hourLabel(peak)} className="t-hero grad-word mt-[calc(var(--u)*4)] text-[calc(var(--u)*22)]" delay={0.25} />
       <Reveal delay={0.6}>
-        <p className="t-meta mt-[calc(var(--u)*2.4)]">Your busiest hour, in your time zone</p>
+        <p className="t-meta mt-[calc(var(--u)*2.4)]">Your busiest hour, in your time zone.</p>
       </Reveal>
       <Rise delay={0.4} className="mx-auto my-auto w-[94%]">
-        <HourClock hist={ctx.localHist} peak={peak} className="w-full" />
+        <HourClock peak={peak} className="w-full" />
       </Rise>
       <Words text={hourLine(peak)} className="t-lead max-w-[94%]" delay={1.4} stagger={0.04} />
     </Slide>

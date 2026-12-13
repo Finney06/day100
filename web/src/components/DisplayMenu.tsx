@@ -81,7 +81,7 @@ export function DisplayMenu({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -6, scale: 0.97 }}
             transition={{ duration: 0.18, ease: "easeOut" }}
-            className="glass absolute top-full right-0 z-50 mt-3 w-[min(17.5rem,calc(100vw-2rem))] origin-top-right rounded-2xl p-4 text-left text-mist"
+            className="glass absolute top-full right-0 z-50 mt-3 w-[min(17.5rem,calc(100vw-2rem))] origin-top-right rounded-2xl p-4 text-left text-mist whitespace-normal"
             style={{
               // Nearly solid: inside the story frame a backdrop blur can't reach the slide
               // behind the panel, so the panel itself has to hide it to stay readable.

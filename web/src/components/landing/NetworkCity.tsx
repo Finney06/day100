@@ -2,7 +2,6 @@
 
 import { useInView, useReducedMotion } from "motion/react";
 import { type PointerEvent, useEffect, useRef, useState } from "react";
-import { useFx } from "@/lib/display";
 import { fmt, plural } from "@/lib/story";
 import { type City, createCity } from "./cityCanvas";
 
@@ -17,7 +16,6 @@ const dateOf = (day: number) =>
  */
 export function NetworkCity({ days, today }: { days: number[]; today: number }) {
   const reduce = useReducedMotion();
-  const lite = useFx() === "lite";
   const ref = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const shown = useInView(ref, { once: true, amount: 0.35 });
@@ -32,6 +30,9 @@ export function NetworkCity({ days, today }: { days: number[]; today: number }) 
   const risen = useRef(false);
   const plate = useRef<HTMLDivElement>(null);
   const mark = useRef<SVGPolygonElement>(null);
+  /** Where the pointer last was, in box px, while it's over the city. */
+  const pointer = useRef<{ x: number; y: number } | null>(null);
+  const wasTurning = useRef(false);
 
   useEffect(() => {
     const el = canvas.current;
@@ -41,9 +42,16 @@ export function NetworkCity({ days, today }: { days: number[]; today: number }) 
       today,
       top,
       // Keep the CSS overlays lined up with the canvas, without a React render per frame.
-      onView: ({ turn, tilt, today: outline }) => {
-        if (plate.current) plate.current.style.transform = `rotateX(${tilt}deg) rotateZ(${turn}deg)`;
+      onView: ({ turn, tilt, scale, today: outline, turning }) => {
+        if (plate.current) plate.current.style.transform = `scale(${scale}) rotateX(${tilt}deg) rotateZ(${turn}deg)`;
         mark.current?.setAttribute("points", outline ? outline.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ") : "");
+        // While the board tips under a still pointer, keep reading the tower beneath it.
+        const p = pointer.current;
+        if (p && (turning || wasTurning.current)) {
+          const hit = city.current?.hit(p.x, p.y) ?? null;
+          if (hit !== null) setFocus(hit);
+        }
+        wasTurning.current = turning;
       },
     });
     city.current = c;
@@ -64,18 +72,17 @@ export function NetworkCity({ days, today }: { days: number[]; today: number }) 
     city.current?.setFocus(focus);
   }, [focus]);
 
-  // Lite effects and reduced motion keep the view still; the towers still answer the pointer.
-  useEffect(() => {
-    if (reduce || lite) city.current?.lean(0, 0);
-  }, [reduce, lite]);
-
   function point(e: PointerEvent<HTMLDivElement>) {
     const c = city.current;
     if (!c) return;
     const r = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - r.left;
     const y = e.clientY - r.top;
-    if (e.pointerType === "mouse" && !reduce && !lite) c.lean((x / r.width) * 2 - 1, (y / r.height) * 2 - 1);
+    pointer.current = { x, y };
+    // The board turns and tips toward the pointer (a mouse as it moves, a finger on each
+    // tap), so the back rows behind the tallest towers can be reached too. With reduced
+    // motion it moves straight there instead of gliding.
+    if (e.pointerType === "mouse" || e.type === "pointerdown") c.lean((x / r.width) * 2 - 1, (y / r.height) * 2 - 1, Boolean(reduce));
     const hit = c.hit(x, y);
     if (hit !== null) setFocus(hit);
   }
@@ -88,7 +95,10 @@ export function NetworkCity({ days, today }: { days: number[]; today: number }) 
         className="relative mx-auto aspect-[1/0.86] w-full max-w-[560px] touch-pan-y"
         onPointerMove={point}
         onPointerDown={point}
-        onPointerLeave={() => {
+        onPointerLeave={(e) => {
+          // A finger "leaves" right after every tap: keep the view it asked for.
+          if (e.pointerType !== "mouse") return;
+          pointer.current = null;
           city.current?.lean(0, 0);
           setFocus(null);
         }}

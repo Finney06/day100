@@ -3,19 +3,20 @@
 import { useSyncExternalStore } from "react";
 
 /**
- * Display settings: how much visual effect this device gets, and the film grain.
+ * Display settings: how much visual effect this device gets.
  *
  * "full" is the whole look: live glass blur, film grain, floating lights, a 3D glass
  * "100" that keeps moving. "lite" keeps the same design but swaps the costly parts for
  * cheaper equivalents: glass gets a richer fill instead of a live blur of what's behind
- * it, decorative loops stop, the grain goes and the glass "100" only moves when pointed
+ * it, decorative loops stop, the grain overlays go and the glass "100" only moves when pointed
  * at. Older laptops and phones stay smooth that way.
  *
  * Unless the viewer picks a mode, the site measures its own frame rate on the first page
  * of a visit (see FxProbe) and drops to lite if it can't keep up.
  *
- * The chosen mode lives on <html> as data-fx="full|lite" and data-grain="on|off", set
- * before the first paint by DISPLAY_BOOT, so CSS can switch everything at once.
+ * The chosen mode lives on <html> as data-fx="full|lite", set before the first paint by
+ * DISPLAY_BOOT, so CSS can switch everything at once. The film grain is part of the design
+ * and has no setting.
  */
 
 export type Fx = "full" | "lite";
@@ -25,12 +26,10 @@ export type FxChoice = "auto" | Fx;
 const FX_KEY = "day100:fx";
 /** What this device measured, for this visit only: a busy laptop may be fine tomorrow. */
 const FX_AUTO_KEY = "day100:fx-auto";
-/** "off" hides the film grain. */
-const GRAIN_KEY = "day100:grain";
 const EVENT = "day100:display";
 
 /** Runs in <head> before the first paint, so the page never flashes the wrong mode. */
-export const DISPLAY_BOOT = `(function(){try{var d=document.documentElement,c=localStorage.getItem("${FX_KEY}"),a=sessionStorage.getItem("${FX_AUTO_KEY}");d.dataset.fx=c==="full"||c==="lite"?c:a==="lite"?"lite":"full";d.dataset.grain=localStorage.getItem("${GRAIN_KEY}")==="off"?"off":"on"}catch(e){}})()`;
+export const DISPLAY_BOOT = `(function(){try{var d=document.documentElement,c=localStorage.getItem("${FX_KEY}"),a=sessionStorage.getItem("${FX_AUTO_KEY}");d.dataset.fx=c==="full"||c==="lite"?c:a==="lite"?"lite":"full"}catch(e){}})()`;
 
 export interface DisplayState {
   /** The mode in effect. */
@@ -39,10 +38,9 @@ export interface DisplayState {
   choice: FxChoice;
   /** What the frame-rate check found on this visit, if it has run. */
   measured: Fx | null;
-  grain: boolean;
 }
 
-const SERVER: DisplayState = { fx: "full", choice: "auto", measured: null, grain: true };
+const SERVER: DisplayState = { fx: "full", choice: "auto", measured: null };
 
 function get(store: "local" | "session", key: string): string | null {
   try {
@@ -77,7 +75,6 @@ function snapshot(): DisplayState {
     fx: picked ?? measured ?? "full",
     choice: picked ?? "auto",
     measured,
-    grain: get("local", GRAIN_KEY) !== "off",
   };
   return cache;
 }
@@ -87,17 +84,11 @@ function apply() {
   const s = snapshot();
   const root = document.documentElement;
   root.dataset.fx = s.fx;
-  root.dataset.grain = s.grain ? "on" : "off";
   window.dispatchEvent(new Event(EVENT));
 }
 
 export function setFxChoice(choice: FxChoice) {
   put("local", FX_KEY, choice === "auto" ? null : choice);
-  apply();
-}
-
-export function setGrain(on: boolean) {
-  put("local", GRAIN_KEY, on ? null : "off");
   apply();
 }
 

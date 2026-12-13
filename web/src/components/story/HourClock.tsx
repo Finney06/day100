@@ -1,47 +1,134 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
-import { useId } from "react";
+import { animate, useReducedMotion } from "motion/react";
+import { useEffect, useId, useRef } from "react";
 import { hourLabel } from "@/lib/story";
 
-const LABELS = [
-  { h: 0, text: "12 AM" },
-  { h: 6, text: "6 AM" },
-  { h: 12, text: "12 PM" },
-  { h: 18, text: "6 PM" },
-];
+const C = 100; // centre of the face
+const FACE = 88; // radius of the glass face
+const HAND = 62; // length of the hand
+const TAIL = 13; // the short counterweight behind the hub
+const TRAIL = 70; // radius of the light trail, just past the hand's tip
 
-/** A glowing 24-hour dial: one light bar per hour, longest where this address is busiest. */
-export function HourClock({ hist, peak, className = "" }: { hist: number[]; peak: number | null; className?: string }) {
+/** The point `deg` degrees clockwise from 12 o'clock, `r` from the centre. */
+function pt(deg: number, r: number) {
+  const a = (deg * Math.PI) / 180;
+  return { x: C + Math.sin(a) * r, y: C - Math.cos(a) * r };
+}
+
+/** A clockwise arc from `a0` to `a1` degrees at radius `r`; draws nothing when it has no length. */
+function arc(a0: number, a1: number, r: number) {
+  if (a1 - a0 < 0.5) return "M0 0";
+  const p0 = pt(a0, r);
+  const p1 = pt(a1, r);
+  const large = a1 - a0 > 180 ? 1 : 0;
+  return `M${p0.x.toFixed(2)} ${p0.y.toFixed(2)}A${r} ${r} 0 ${large} 1 ${p1.x.toFixed(2)} ${p1.y.toFixed(2)}`;
+}
+
+/**
+ * The busiest hour on a simple glass watch face. One hand sweeps from 12 to the hour and
+ * leaves a soft trail of light behind it. The big words above the clock already say AM or
+ * PM, so the face stays clean: hour marks, one hand, nothing else.
+ */
+export function HourClock({ peak, className = "" }: { peak: number | null; className?: string }) {
   const reduce = useReducedMotion();
   const id = useId().replace(/:/g, "");
-  const max = Math.max(1, ...hist);
-  const c = 100;
-  const inner = 30;
-  const reach = 58;
-  const angle = (h: number) => (h / 24) * Math.PI * 2 - Math.PI / 2;
-  const point = (h: number, r: number) => ({ x: c + Math.cos(angle(h)) * r, y: c + Math.sin(angle(h)) * r });
+  const target = peak === null ? 0 : (peak % 12) * 30;
+  const start = reduce ? target : 0;
+
+  const hand = useRef<SVGLineElement>(null);
+  const handShadow = useRef<SVGLineElement>(null);
+  const tail = useRef<SVGLineElement>(null);
+  const base = useRef<SVGPathElement>(null);
+  const body = useRef<SVGPathElement>(null);
+  const head = useRef<SVGPathElement>(null);
+  const light = useRef<SVGCircleElement>(null);
+
+  useEffect(() => {
+    const set = (a: number) => {
+      const tip = pt(a, HAND);
+      const back = pt(a + 180, TAIL);
+      const glow = pt(a, HAND * 0.7);
+      hand.current?.setAttribute("x2", tip.x.toFixed(2));
+      hand.current?.setAttribute("y2", tip.y.toFixed(2));
+      handShadow.current?.setAttribute("x2", (tip.x + 2).toFixed(2));
+      handShadow.current?.setAttribute("y2", (tip.y + 4).toFixed(2));
+      tail.current?.setAttribute("x2", back.x.toFixed(2));
+      tail.current?.setAttribute("y2", back.y.toFixed(2));
+      base.current?.setAttribute("d", arc(0, a, TRAIL));
+      body.current?.setAttribute("d", arc(Math.max(0, a - 75), a, TRAIL));
+      head.current?.setAttribute("d", arc(Math.max(0, a - 22), a, TRAIL));
+      light.current?.setAttribute("cx", glow.x.toFixed(2));
+      light.current?.setAttribute("cy", glow.y.toFixed(2));
+    };
+    if (reduce || target === 0) {
+      set(target);
+      return;
+    }
+    set(0);
+    const controls = animate(0, target, { delay: 0.55, duration: 1.5, ease: [0.16, 1, 0.3, 1], onUpdate: set });
+    return () => controls.stop();
+  }, [target, reduce]);
+
+  const tip0 = pt(start, HAND);
+  const back0 = pt(start + 180, TAIL);
+  const glow0 = pt(start, HAND * 0.7);
 
   return (
     <svg
-      viewBox="-16 -16 232 232"
+      viewBox="-6 -6 212 226"
       className={className}
       role="img"
-      aria-label={peak === null ? "No activity by hour" : `Activity by hour of day, busiest at ${hourLabel(peak)}`}
+      aria-label={peak === null ? "No activity by hour" : `A clock with its hand on ${hourLabel(peak)}, your busiest hour.`}
     >
       <defs>
-        <radialGradient id={`disc-${id}`} cx="35%" cy="25%" r="85%">
+        <radialGradient id={`halo-${id}`} r="50%">
+          <stop offset="86%" stopColor="#6cf6ce" stopOpacity="0" />
+          <stop offset="91%" stopColor="#6cf6ce" stopOpacity="0.14" />
+          <stop offset="100%" stopColor="#6cf6ce" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id={`face-${id}`} cx="32%" cy="22%" r="90%">
           <stop offset="0%" stopColor="#ffffff" stopOpacity="0.14" />
-          <stop offset="55%" stopColor="#ffffff" stopOpacity="0.04" />
+          <stop offset="55%" stopColor="#ffffff" stopOpacity="0.03" />
           <stop offset="100%" stopColor="#ffffff" stopOpacity="0.02" />
         </radialGradient>
         <linearGradient id={`rim-${id}`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#fff" stopOpacity="0.7" />
-          <stop offset="45%" stopColor="#fff" stopOpacity="0.04" />
-          <stop offset="100%" stopColor="#aaffe4" stopOpacity="0.45" />
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.8" />
+          <stop offset="45%" stopColor="#ffffff" stopOpacity="0.08" />
+          <stop offset="100%" stopColor="#aaffe4" stopOpacity="0.55" />
         </linearGradient>
+        <radialGradient id={`light-${id}`}>
+          <stop offset="0%" stopColor="#6cf6ce" stopOpacity="0.2" />
+          <stop offset="100%" stopColor="#6cf6ce" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id={`side-${id}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#1d4a40" />
+          <stop offset="55%" stopColor="#0a1f1b" />
+          <stop offset="100%" stopColor="#03100d" />
+        </linearGradient>
+        <linearGradient id={`bezel-${id}`} x1="0.2" y1="0" x2="0.8" y2="1">
+          <stop offset="0%" stopColor="#d9fff2" stopOpacity="0.55" />
+          <stop offset="40%" stopColor="#5fd8b4" stopOpacity="0.22" />
+          <stop offset="100%" stopColor="#8f7bff" stopOpacity="0.4" />
+        </linearGradient>
+        <radialGradient id={`well-${id}`} cx="50%" cy="42%" r="60%">
+          <stop offset="70%" stopColor="#000000" stopOpacity="0" />
+          <stop offset="100%" stopColor="#000000" stopOpacity="0.55" />
+        </radialGradient>
+        <radialGradient id={`dome-${id}`} cx="38%" cy="18%" r="70%">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.22" />
+          <stop offset="45%" stopColor="#ffffff" stopOpacity="0.04" />
+          <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id={`shadow-${id}`}>
+          <stop offset="0%" stopColor="#000000" stopOpacity="0.55" />
+          <stop offset="100%" stopColor="#000000" stopOpacity="0" />
+        </radialGradient>
+        <filter id={`soft-${id}`} x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="1.6" />
+        </filter>
         <filter id={`glow-${id}`} x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="2.4" result="b" />
+          <feGaussianBlur stdDeviation="1.8" result="b" />
           <feMerge>
             <feMergeNode in="b" />
             <feMergeNode in="SourceGraphic" />
@@ -49,58 +136,78 @@ export function HourClock({ hist, peak, className = "" }: { hist: number[]; peak
         </filter>
       </defs>
 
-      {/* The glass disc */}
-      <circle cx={c} cy={c} r={inner + reach + 6} fill={`url(#disc-${id})`} stroke={`url(#rim-${id})`} strokeWidth={0.9} />
+      {/* A 3D glass watch: its shadow, the thick side of its case, a lit bezel, and the face
+          set into it, darker at the edges like a shallow well. */}
+      <ellipse cx={C} cy={C + 16} rx={92} ry={84} fill={`url(#shadow-${id})`} />
+      <circle cx={C} cy={C} r={100} fill={`url(#halo-${id})`} />
+      <circle cx={C} cy={C + 6} r={FACE + 2} fill={`url(#side-${id})`} />
+      <circle cx={C} cy={C} r={FACE + 2} fill="#0b1f1b" stroke={`url(#rim-${id})`} strokeWidth={1.4} />
+      <circle cx={C} cy={C} r={FACE - 2.5} fill="none" stroke={`url(#bezel-${id})`} strokeWidth={6} />
+      <circle cx={C} cy={C} r={FACE - 6} fill="#04100d" />
+      <circle cx={C} cy={C} r={FACE - 6} fill={`url(#face-${id})`} />
+      <circle cx={C} cy={C} r={FACE - 6} fill={`url(#well-${id})`} stroke="#000000" strokeOpacity={0.5} strokeWidth={1} />
+      <path d={arc(-64, -20, FACE - 1)} fill="none" stroke="#ffffff" strokeOpacity={0.55} strokeWidth={1.4} strokeLinecap="round" />
 
-      {hist.map((_, h) => {
-        const a = point(h, inner);
-        const b = point(h, inner + reach);
+      {/* A glow on the glass that follows the hand */}
+      <circle ref={light} cx={glow0.x} cy={glow0.y} r={46} fill={`url(#light-${id})`} />
+
+      {/* Hour marks: 12, 3, 6 and 9 longer, 12 the brightest */}
+      {Array.from({ length: 12 }, (_, n) => {
+        const major = n % 3 === 0;
+        const a = pt(n * 30, major ? 74 : 77);
+        const b = pt(n * 30, 82);
         return (
-          <line key={`t${h}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#fff" strokeOpacity={0.07} strokeWidth={6.5} strokeLinecap="round" />
-        );
-      })}
-      {hist.map((v, h) => {
-        if (v === 0) return null;
-        const isPeak = h === peak;
-        const a = point(h, inner);
-        const b = point(h, inner + 4 + (v / max) * (reach - 4));
-        return (
-          <motion.line
-            key={h}
+          <line
+            key={n}
             x1={a.x}
             y1={a.y}
             x2={b.x}
             y2={b.y}
-            stroke={isPeak ? "#ffffff" : "#6cf6ce"}
-            strokeOpacity={isPeak ? 1 : 0.35 + 0.6 * (v / max)}
-            strokeWidth={6.5}
+            stroke="#ffffff"
+            strokeOpacity={n === 0 ? 0.85 : major ? 0.5 : 0.26}
+            strokeWidth={major ? 1.8 : 1.2}
             strokeLinecap="round"
-            filter={`url(#glow-${id})`}
-            initial={reduce ? { opacity: 0 } : { pathLength: 0, opacity: 0 }}
-            animate={{ pathLength: 1, opacity: 1 }}
-            transition={{ delay: 0.55 + ((h + 18) % 24) * 0.03, duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
           />
         );
       })}
-      {LABELS.map(({ h, text }) => {
-        const p = point(h, inner + reach + 15);
-        return (
-          <text
-            key={h}
-            x={p.x}
-            y={p.y}
-            textAnchor="middle"
-            dominantBaseline="middle"
-            fill="#dcfff5"
-            fillOpacity={0.55}
-            style={{ fontFamily: "var(--font-mono)", fontSize: 7.5, letterSpacing: "0.06em" }}
-          >
-            {text}
-          </text>
-        );
-      })}
-      <circle cx={c} cy={c} r={inner - 9} fill="none" stroke="#fff" strokeOpacity={0.16} strokeWidth={0.8} />
-      {peak !== null ? <circle cx={c} cy={c} r={3.6} fill="#8f7bff" filter={`url(#glow-${id})`} /> : null}
+
+      {/* The trail of light from 12 to the hour: violet, then mint, then a bright head */}
+      <path ref={base} d={arc(0, start, TRAIL)} fill="none" stroke="#b3a6ff" strokeOpacity={0.3} strokeWidth={3.5} />
+      <path ref={body} d={arc(Math.max(0, start - 75), start, TRAIL)} fill="none" stroke="#6cf6ce" strokeOpacity={0.55} strokeWidth={3.5} />
+      <path
+        ref={head}
+        d={arc(Math.max(0, start - 22), start, TRAIL)}
+        fill="none"
+        stroke="#dcfff4"
+        strokeOpacity={0.95}
+        strokeWidth={3.5}
+        strokeLinecap="round"
+        filter={`url(#glow-${id})`}
+      />
+
+      {/* The hand's shadow on the face, so it floats above it */}
+      <line ref={handShadow} x1={C + 2} y1={C + 4} x2={tip0.x + 2} y2={tip0.y + 4} stroke="#000000" strokeOpacity={0.55} strokeWidth={4} strokeLinecap="round" filter={`url(#soft-${id})`} />
+
+      {/* The hand, its counterweight and the hub */}
+      <line ref={tail} x1={C} y1={C} x2={back0.x} y2={back0.y} stroke="#ffffff" strokeOpacity={0.55} strokeWidth={3.4} strokeLinecap="round" />
+      <line
+        ref={hand}
+        x1={C}
+        y1={C}
+        x2={tip0.x}
+        y2={tip0.y}
+        stroke="#ffffff"
+        strokeWidth={3.4}
+        strokeLinecap="round"
+        filter={`url(#glow-${id})`}
+      />
+      <circle cx={C + 1} cy={C + 2.5} r={6.5} fill="#000000" fillOpacity={0.45} filter={`url(#soft-${id})`} />
+      <circle cx={C} cy={C} r={6.5} fill="#0b1f1a" stroke="#ffffff" strokeOpacity={0.6} strokeWidth={1} />
+      <circle cx={C} cy={C} r={2.8} fill="#ffffff" />
+      <circle cx={C - 1.6} cy={C - 2} r={1.4} fill="#ffffff" fillOpacity={0.7} />
+
+      {/* The glass dome over everything: a soft sheen from the upper left */}
+      <circle cx={C} cy={C} r={FACE - 6} fill={`url(#dome-${id})`} pointerEvents="none" />
     </svg>
   );
 }

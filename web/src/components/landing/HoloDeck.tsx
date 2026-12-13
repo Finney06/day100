@@ -171,7 +171,7 @@ export function HoloDeck({ cards, today }: { cards: DeckCard[]; today: number })
 
       <div
         ref={stage}
-        className="relative mx-auto mt-8 h-[calc(var(--card)*1.62)] max-w-[1100px] touch-pan-y [--card:min(64vw,268px)] sm:mt-12 sm:[--card:330px]"
+        className="relative mx-auto mt-8 h-[calc(var(--card)*1.62)] max-w-[1100px] touch-pan-y [--card:min(56vw,268px)] sm:mt-12 sm:[--card:330px]"
         style={{ perspective: 1500 }}
         onPointerMove={move}
         onPointerEnter={(e) => {

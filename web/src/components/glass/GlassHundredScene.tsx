@@ -13,10 +13,13 @@ import { currentFx, onFxChange } from "@/lib/display";
 export default function GlassHundredScene({
   variant = "slide",
   className = "",
+  onShow,
 }: {
   /** "slide": the "100" sits high, copy goes below. "hero": centred, edges fade to the page. */
   variant?: "slide" | "hero";
   className?: string;
+  /** Called once the 3D glass is on screen, or with false if WebGL isn't available. */
+  onShow?: (shown: boolean) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
@@ -249,36 +252,22 @@ export default function GlassHundredScene({
       ? "radial-gradient(closest-side at 50% 50%, #000 58%, transparent 100%)"
       : "linear-gradient(to bottom, #000 0%, #000 56%, transparent 82%)";
 
+  useEffect(() => {
+    if (ready || failed) onShow?.(ready && !failed);
+  }, [ready, failed, onShow]);
+
   return (
     <div
       ref={host}
       aria-hidden
-      className={`absolute inset-0 transition-opacity duration-1000 ${ready || failed ? "opacity-100" : "opacity-0"} ${className}`}
+      className={`absolute inset-0 transition-opacity duration-1000 ${ready && !failed ? "opacity-100" : "opacity-0"} ${className}`}
       style={{ WebkitMaskImage: mask, maskImage: mask }}
-    >
-      {failed ? <CssHundred variant={variant} /> : null}
-    </div>
+    />
   );
 }
 
 /** Used when WebGL isn't there: the same "100" as glowing light text. */
-export function CssHundred({ variant }: { variant: "slide" | "hero" }) {
-  return (
-    <div className={`absolute inset-x-0 flex justify-center ${variant === "hero" ? "inset-y-0 items-center" : "top-[22%]"}`}>
-      <span
-        className="font-display font-light grad-text"
-        style={{
-          fontSize: variant === "hero" ? "min(34vw, 300px)" : "calc(var(--u) * 46)",
-          letterSpacing: "-0.07em",
-          lineHeight: 0.8,
-          filter: "drop-shadow(0 0 40px rgb(110 240 200 / 0.35))",
-        }}
-      >
-        100
-      </span>
-    </div>
-  );
-}
+export { CssHundred } from "./CssHundred";
 
 function stadium<T extends THREE.Path>(p: T, cx: number, cy: number, w: number, h: number): T {
   const r = w / 2;

@@ -62,7 +62,12 @@ body {
 /* The grain is a pre-made speckle texture (white and black specks, mostly transparent)
    laid on top with plain alpha. A blend mode here would make the browser re-blend the
    whole screen on every animated frame, which a laptop's integrated graphics can't keep
-   up with. */
+   up with. A .grain layer keeps its speckle to itself: it sits behind whatever comes after
+   it, so text and glass over it stay crystal clear. */
+.grain {
+  isolation: isolate;
+}
+
 .grain::after {
   content: "";
   position: absolute;
@@ -350,14 +355,18 @@ body {
     color: transparent;
   }
 
-  /* Text painted with background-clip only shows inside the element's box, and tight line
-     heights put descenders (g, p, y, commas) below it. Room underneath, taken back with a
-     negative margin, keeps them visible without moving anything. */
+  /* Text painted with background-clip only shows inside the element's box. Tight line
+     heights put descenders (g, p, y, commas) below it, and tight letter spacing pulls the
+     box in before the last letter ends, which cut the "s" off "days". Room underneath and
+     at the sides, taken back with negative margins, keeps every letter whole without
+     moving anything. */
   .grad-text,
   .grad-word,
   .t-mega {
     padding-bottom: 0.18em;
     margin-bottom: -0.18em;
+    padding-inline: 0.08em;
+    margin-inline: -0.08em;
   }
 
   .t-mega {
@@ -432,7 +441,7 @@ body {
     font-family: var(--font-mono);
     font-size: calc(var(--u) * 3.2);
     letter-spacing: 0.02em;
-    color: rgb(220 255 245 / 0.58);
+    color: rgb(220 255 245 / 0.72);
   }
 
   /* Section kickers: the display face, sentence case, in the glass gradient. */
@@ -761,13 +770,14 @@ body {
    glass blurs it and text stays crisp, and scrolling never re-blends a screen-sized
    overlay. Pages put var(--grain-layer) first in their background list. */
 
-/* Film grain is retired: the clean glass look won. The hooks stay so pages keep working. */
+/* Film grain is part of the design, with no setting. As a background layer it costs
+   nothing, so Lite keeps it too and only drops the grain overlays drawn over elements. */
 :root {
-  --grain-layer: linear-gradient(transparent, transparent);
+  --grain-layer: url("/noise.png") 0 0 / 160px;
 }
 
-:is(.grain, .grain-fixed)::after,
-.holo-grain {
+html[data-fx="lite"] :is(.grain, .grain-fixed)::after,
+html[data-fx="lite"] .holo-grain {
   display: none;
 }
 

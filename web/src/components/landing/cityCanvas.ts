@@ -21,8 +21,9 @@ export interface CityOptions {
    * Called after every frame with the view's angles (degrees) and today's top outline (the
    * roof, or the flat tile), so plain-CSS overlays can follow the canvas: the light that
    * sweeps the plate and today's pulse animate on the compositor without redrawing it.
+   * `turning` is true while the view is still easing toward the pointer.
    */
-  onView?: (view: { turn: number; tilt: number; today: Pt[] | null }) => void;
+  onView?: (view: { turn: number; tilt: number; scale: number; today: Pt[] | null; turning: boolean }) => void;
 }
 
 export type { Pt };
@@ -32,9 +33,9 @@ export interface City {
   rise(instant: boolean): void;
   /** Lift and light one tower, or none. */
   setFocus(day: number | null): void;
-  /** Lean the view: -1..1 on each axis, 0 is the resting angle. */
-  lean(x: number, y: number): void;
-  /** Which day's tower is under this point (CSS px within the canvas), front-most first. */
+  /** Lean the view toward a pointer: -1..1 on each axis, 0 is the resting angle. */
+  lean(x: number, y: number, instant?: boolean): void;
+  /** Which day's tower is under this point (CSS px within the box), front-most first. */
   hit(x: number, y: number): number | null;
   destroy(): void;
 }
@@ -48,7 +49,26 @@ const MAX_H = 150;
 const TURN = -40;
 const TURN_SPAN = 8;
 const TILT = 56;
-const TILT_SPAN = 4;
+/**
+ * How far the board tips up toward the viewer, to nearly flat, while the pointer is over its
+ * back rows: the busiest days' towers stand there and hide the rows behind them.
+ */
+const REACH = 48;
+const tiltFor = (tip: number) => TILT - REACH * tip;
+const smooth = (t: number) => {
+  const u = Math.min(1, Math.max(0, t));
+  return u * u * (3 - 2 * u);
+};
+
+type RGB = [number, number, number];
+const mix = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const rgba = (c: RGB, a: number) => `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${a})`;
+/** Solid mint glass: walls facing the light (upper left) and walls in shade, foot and top. */
+const LIT_LO: RGB = [10, 92, 72];
+const LIT_HI: RGB = [72, 222, 174];
+const SHADE_LO: RGB = [5, 40, 36];
+const SHADE_HI: RGB = [26, 132, 104];
+const BUSY_HI: RGB = [122, 248, 212];
 const PERSPECTIVE = 2400;
 const RISE_MS = 1100;
 const STAGGER_MS = 12;
@@ -72,12 +92,10 @@ export function createCity(canvas: HTMLCanvasElement, o: CityOptions): City {
   let instant = false;
   let focus: number | null = null;
   const lift = new Float32Array(CELLS);
-  const tilt = { x: 0, y: 0, tx: 0, ty: 0 };
+  const tilt = { x: 0, tx: 0, tip: 0, ttip: 0 };
   let raf = 0;
   /** What was drawn last, front-most last: the shapes to test the pointer against. */
   let shapes: { day: number; polys: Pt[][] }[] = [];
-  /** Roofs that nearer towers cover completely, front-most last. Pointing at one picks it. */
-  let hidden: { day: number; roof: Pt[] }[] = [];
 
   const frame = (now: number) => {
     raf = 0;
@@ -85,6 +103,32 @@ export function createCity(canvas: HTMLCanvasElement, o: CityOptions): City {
   };
   const wake = () => {
     if (!raf) raf = requestAnimationFrame(frame);
+  };
+
+  /**
+   * How far to tip the board for a pointer at (x, y), each -1 to 1 across the box: fully
+   * over the back two rows and anywhere behind them, not at all from the fourth row forward.
+   * It finds the ground under the pointer on the board's resting pose, so the tipping it
+   * starts never changes its own answer.
+   */
+  const tipAt = (x: number, y: number) => {
+    if (W < 2 || H < 2) return 0;
+    const S = W * 0.7;
+    const gap = 0.032 * S;
+    const pitch = (S - 9 * gap) / 10 + gap;
+    const rz = ((TURN + TURN_SPAN * x) * Math.PI) / 180;
+    const rx = (TILT * Math.PI) / 180;
+    const X = ((x + 1) / 2) * W - W / 2;
+    const Y = ((y + 1) / 2) * H - (H * 0.09 + W * 0.35);
+    // Undo the perspective and the tilt for a point on the ground, then the turn.
+    const gy1 = (Y * PERSPECTIVE) / (Math.cos(rx) * PERSPECTIVE + Y * Math.sin(rx));
+    const gx1 = (X * (PERSPECTIVE - gy1 * Math.sin(rx))) / PERSPECTIVE;
+    const gx = gx1 * Math.cos(rz) + gy1 * Math.sin(rz);
+    const gy = -gx1 * Math.sin(rz) + gy1 * Math.cos(rz);
+    const row = (gy + S / 2) / pitch;
+    const col = (gx + S / 2) / pitch;
+    if (col < -1.5 || col > 11.5) return 0;
+    return 1 - smooth((row - 1.5) / 2);
   };
 
   const resize = () => {
@@ -107,11 +151,12 @@ export function createCity(canvas: HTMLCanvasElement, o: CityOptions): City {
     let moving = false;
 
     tilt.x += (tilt.tx - tilt.x) * 0.09;
-    tilt.y += (tilt.ty - tilt.y) * 0.09;
-    if (Math.abs(tilt.tx - tilt.x) + Math.abs(tilt.ty - tilt.y) > 0.002) moving = true;
+    tilt.tip += (tilt.ttip - tilt.tip) * 0.09;
+    const turning = Math.abs(tilt.tx - tilt.x) + Math.abs(tilt.ttip - tilt.tip) > 0.002;
+    if (turning) moving = true;
     else {
       tilt.x = tilt.tx;
-      tilt.y = tilt.ty;
+      tilt.tip = tilt.ttip;
     }
     for (let d = 0; d < CELLS; d++) {
       const want = d === focus ? FOCUS_LIFT : 0;
@@ -122,15 +167,18 @@ export function createCity(canvas: HTMLCanvasElement, o: CityOptions): City {
     }
 
     const rz = ((TURN + TURN_SPAN * tilt.x) * Math.PI) / 180;
-    const rx = ((TILT - TILT_SPAN * tilt.y) * Math.PI) / 180;
+    const rx = (tiltFor(tilt.tip) * Math.PI) / 180;
     const cz = Math.cos(rz);
     const sz = Math.sin(rz);
     const cx = Math.cos(rx);
     const sx = Math.sin(rx);
     // The plate is 70% of the width, its top edge 9% down, as in the CSS layout.
-    const S = W * 0.7;
+    // Tipped toward the viewer the plate looks taller, so it shrinks a little, about its
+    // centre, to stay in its box.
+    const shrink = 1 - 0.14 * tilt.tip;
+    const S = W * 0.7 * shrink;
     const ox = W / 2;
-    const oy = H * 0.09 + S / 2;
+    const oy = H * 0.09 + W * 0.35;
     const gap = 0.032 * S;
     const cell = (S - 9 * gap) / 10;
 
@@ -189,26 +237,7 @@ export function createCity(canvas: HTMLCanvasElement, o: CityOptions): City {
     const drawn: typeof shapes = [];
     let todayTop: Pt[] | null = null;
 
-    // The focused tower's outline on screen: nearer towers that overlap it turn see-through,
-    // so a day in the back row can still be read.
-    const boxOf = (d: number, h: number) => {
-      const x0 = -S / 2 + (d % 10) * (cell + gap);
-      const y0 = -S / 2 + Math.floor(d / 10) * (cell + gap);
-      const pts = [0, h].flatMap((z) => [proj(x0, y0, z), proj(x0 + cell, y0, z), proj(x0, y0 + cell, z), proj(x0 + cell, y0 + cell, z)]);
-      const xs = pts.map((q) => q[0]);
-      const ys = pts.map((q) => q[1]);
-      return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
-    };
-    const fb = focus !== null && target[focus] > 0 ? boxOf(focus, lift[focus] + target[focus]) : null;
-    let pastFocus = false;
-
     for (const { d } of order) {
-      ctx.globalAlpha = 1;
-      if (fb && pastFocus && target[d] > 0) {
-        const b = boxOf(d, lift[d] + target[d]);
-        if (b[0] < fb[2] && b[2] > fb[0] && b[1] < fb[3] && b[3] > fb[1]) ctx.globalAlpha = 0.2;
-      }
-      if (d === focus) pastFocus = true;
       const x0 = -S / 2 + (d % 10) * (cell + gap);
       const y0 = -S / 2 + Math.floor(d / 10) * (cell + gap);
       const x1 = x0 + cell;
@@ -243,7 +272,6 @@ export function createCity(canvas: HTMLCanvasElement, o: CityOptions): City {
       const polys: Pt[][] = [];
 
       if (grown >= 1) {
-        const alpha = 0.28 + 0.5 * k;
         for (const [nx, ny] of seen) {
           // Each wall: the cell edge it stands on, from base to roof.
           const [ex0, ey0, ex1, ey1] =
@@ -251,17 +279,30 @@ export function createCity(canvas: HTMLCanvasElement, o: CityOptions): City {
           const wall = [proj(ex0, ey0, z0), proj(ex1, ey1, z0), proj(ex1, ey1, z1), proj(ex0, ey0, z1)];
           const base = proj((ex0 + ex1) / 2, (ey0 + ey1) / 2, z0);
           const top = proj((ex0 + ex1) / 2, (ey0 + ey1) / 2, z1);
+          // 1 for a wall facing left on screen (toward the light), 0 for one facing right.
+          const light = 0.5 - 0.5 * (nx * cz - ny * sz);
           const g = ctx.createLinearGradient(base[0], base[1], top[0], top[1]);
-          g.addColorStop(0, `rgba(8,120,92,${(alpha + 0.2).toFixed(3)})`);
-          g.addColorStop(1, `rgba(94,242,194,${alpha.toFixed(3)})`);
+          g.addColorStop(0, rgba(mix(SHADE_LO, LIT_LO, light), 0.97));
+          g.addColorStop(1, rgba(mix(mix(SHADE_HI, LIT_HI, light), BUSY_HI, 0.35 * k), 0.97));
           path(ctx, wall);
           ctx.fillStyle = g;
           ctx.fill();
-          ctx.strokeStyle = "rgba(255,255,255,0.13)";
+          ctx.strokeStyle = "rgba(255,255,255,0.09)";
           ctx.lineWidth = 1;
           ctx.stroke();
           polys.push(wall);
         }
+        // Light catching the front edge, where the two walls meet.
+        const fx = sz < 0 ? x0 : x1;
+        const fy = cz > 0 ? y1 : y0;
+        const e0 = proj(fx, fy, z0 + 1);
+        const e1 = proj(fx, fy, z1);
+        ctx.beginPath();
+        ctx.moveTo(e0[0], e0[1]);
+        ctx.lineTo(e1[0], e1[1]);
+        ctx.strokeStyle = `rgba(214,255,242,${(0.3 + 0.3 * k).toFixed(3)})`;
+        ctx.lineWidth = 1;
+        ctx.stroke();
       }
 
       // The lit roof, with its glow.
@@ -286,9 +327,9 @@ export function createCity(canvas: HTMLCanvasElement, o: CityOptions): City {
       else {
         const hot = proj(x0 + 0.3 * cell, y0 + 0.2 * cell, z1);
         const rg = ctx.createRadialGradient(hot[0], hot[1], 0, hot[0], hot[1], span * 0.95);
-        rg.addColorStop(0, `rgba(240,255,250,${(0.5 + 0.45 * k).toFixed(3)})`);
-        rg.addColorStop(0.42, `rgba(108,246,206,${(0.55 + 0.4 * k).toFixed(3)})`);
-        rg.addColorStop(1, "rgba(20,192,142,0.9)");
+        rg.addColorStop(0, rgba(mix([196, 248, 232], [244, 255, 251], k), 1));
+        rg.addColorStop(0.42, rgba(mix([92, 222, 182], [124, 248, 212], k), 1));
+        rg.addColorStop(1, rgba([22, 168, 128], 1));
         ctx.fillStyle = rg;
       }
       ctx.fill();
@@ -300,18 +341,8 @@ export function createCity(canvas: HTMLCanvasElement, o: CityOptions): City {
       if (isToday) todayTop = roof;
     }
 
-    ctx.globalAlpha = 1;
     shapes = drawn;
-    // A hidden day stays pickable while focused, even once its lift peeks it out.
-    const wasHidden = new Set(hidden.map((h) => h.day));
-    hidden = [];
-    drawn.forEach((sh, i) => {
-      const roof = sh.polys[sh.polys.length - 1];
-      const c: Pt = [roof.reduce((a, q) => a + q[0], 0) / roof.length, roof.reduce((a, q) => a + q[1], 0) / roof.length];
-      const covered = drawn.slice(i + 1).some((later) => later.polys.some((q) => inside(q, c[0], c[1])));
-      if (covered || (sh.day === focus && wasHidden.has(sh.day))) hidden.push({ day: sh.day, roof });
-    });
-    o.onView?.({ turn: TURN + TURN_SPAN * tilt.x, tilt: TILT - TILT_SPAN * tilt.y, today: todayTop });
+    o.onView?.({ turn: TURN + TURN_SPAN * tilt.x, tilt: tiltFor(tilt.tip), scale: shrink, today: todayTop, turning });
     return moving;
   }
 
@@ -325,15 +356,16 @@ export function createCity(canvas: HTMLCanvasElement, o: CityOptions): City {
       focus = day;
       wake();
     },
-    lean(x, y) {
+    lean(x, y, instant = false) {
       tilt.tx = Math.max(-1, Math.min(1, x));
-      tilt.ty = Math.max(-1, Math.min(1, y));
+      tilt.ttip = tipAt(tilt.tx, Math.max(-1, Math.min(1, y)));
+      if (instant) {
+        tilt.x = tilt.tx;
+        tilt.tip = tilt.ttip;
+      }
       wake();
     },
     hit(x, y) {
-      for (let i = hidden.length - 1; i >= 0; i--) {
-        if (inside(hidden[i].roof, x, y)) return hidden[i].day;
-      }
       for (let i = shapes.length - 1; i >= 0; i--) {
         if (shapes[i].polys.some((p) => inside(p, x, y))) return shapes[i].day;
       }

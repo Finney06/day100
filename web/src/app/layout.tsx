@@ -68,13 +68,12 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    // The boot script sets data-fx and data-grain on <html> before the first paint, from
-    // the viewer's display settings; React then leaves those attributes alone.
+    // The boot script sets data-fx on <html> before the first paint, from the viewer's
+    // display settings; React then leaves that attribute alone.
     <html
       lang="en"
       className={`${display.variable} ${sans.variable} ${mono.variable} ${dot.variable}`}
       data-fx="full"
-      data-grain="on"
       suppressHydrationWarning
     >
       <head>
