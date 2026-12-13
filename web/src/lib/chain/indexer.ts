@@ -1,0 +1,89 @@
+// Read-only access to gno.land's public chain data: the tx-indexer (GraphQL) and the RPC.
+// Everything here runs on the server, inside the /api/stats route.
+import { NETWORKS, type Network } from "../gnoland";
+
+export class ChainError extends Error {}
+
+/** One GraphQL query against a network's public tx-indexer. */
+export async function gql<T>(
+  network: Network,
+  query: string,
+  variables: Record<string, unknown> = {},
+  timeoutMs = 45_000,
+): Promise<T> {
+  const res = await fetch(NETWORKS[network].indexer, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ query, variables }),
+    signal: AbortSignal.timeout(timeoutMs),
+    cache: "no-store",
+  });
+  if (!res.ok) throw new ChainError(`The ${NETWORKS[network].label} indexer answered ${res.status}.`);
+  const json = (await res.json()) as { data?: T; errors?: { message: string }[] };
+  if (json.errors?.length) throw new ChainError(json.errors[0].message);
+  if (!json.data) throw new ChainError(`The ${NETWORKS[network].label} indexer sent an empty answer.`);
+  return json.data;
+}
+
+/** Runs `fn`, and once more after a short pause if it fails. Public endpoints blip. */
+export async function retry<T>(fn: () => Promise<T>, pauseMs = 800): Promise<T> {
+  try {
+    return await fn();
+  } catch {
+    await new Promise((r) => setTimeout(r, pauseMs));
+    return fn();
+  }
+}
+
+/** One read-only ABCI query. `error` is the chain's own answer (such as "package not found"). */
+async function abciQuery(
+  network: Network,
+  path: string,
+  data: string,
+  timeoutMs: number,
+): Promise<{ data: string; error: string | null }> {
+  const body = {
+    jsonrpc: "2.0",
+    id: 1,
+    method: "abci_query",
+    params: { path, data: Buffer.from(data).toString("base64") },
+  };
+  const res = await fetch(NETWORKS[network].rpc, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(timeoutMs),
+    cache: "no-store",
+  });
+  if (!res.ok) throw new ChainError(`The ${NETWORKS[network].label} RPC answered ${res.status}.`);
+  const json = (await res.json()) as {
+    result?: { response?: { ResponseBase?: { Error?: unknown; Data?: string | null; Log?: string } } };
+  };
+  const base = json.result?.response?.ResponseBase;
+  if (!base) throw new ChainError(`The ${NETWORKS[network].label} RPC sent an unexpected answer.`);
+  if (base.Error) return { data: "", error: base.Log || "The query failed." };
+  return { data: base.Data ? Buffer.from(base.Data, "base64").toString("utf8") : "", error: null };
+}
+
+/**
+ * Evaluates a read-only Gno expression in a package (ABCI vm/qeval) and returns the raw
+ * result, such as `("nym-alice123" string)`.
+ */
+export async function qeval(network: Network, pkgPath: string, expr: string, timeoutMs = 20_000): Promise<string> {
+  const r = await abciQuery(network, "vm/qeval", `${pkgPath}.${expr}`, timeoutMs);
+  if (r.error) throw new ChainError(r.error);
+  return r.data;
+}
+
+/** The files of a package already on chain, or null when nothing is deployed at that path. */
+export async function packageFiles(network: Network, pkgPath: string, timeoutMs = 20_000): Promise<string[] | null> {
+  const r = await abciQuery(network, "vm/qfile", pkgPath, timeoutMs);
+  if (r.error) return null;
+  return r.data.split("\n").filter(Boolean);
+}
+
+/** Reads the value out of a qeval string result: `("abc" string)` -> "abc". */
+export function qevalString(raw: string): string | null {
+  const m = /^\("((?:[^"\\]|\\.)*)" string\)\s*$/.exec(raw.trim());
+  return m ? JSON.parse(`"${m[1]}"`) : null;
+}

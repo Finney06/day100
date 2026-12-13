@@ -1,0 +1,20 @@
+# Dependencies and build output
+node_modules/
+.next/
+out/
+build/
+*.tsbuildinfo
+next-env.d.ts
+
+# Local settings and secrets
+.env*
+.vercel
+
+# Local design work: screenshots, samples and research boards (not part of the product)
+previews/
+design-samples/
+design-research/
+
+# OS files
+.DS_Store
+Thumbs.db

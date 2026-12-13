@@ -1,0 +1,4 @@
+# One line-ending style everywhere, so the Gno code published on chain matches this repo byte for byte.
+* text=auto eol=lf
+*.png binary
+*.ico binary

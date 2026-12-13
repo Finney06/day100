@@ -1,0 +1,291 @@
+{
+ "network": "mainnet",
+ "generatedAt": "2026-12-13T03:27:42.053Z",
+ "height": 2245628,
+ "heightTime": "2026-12-13T03:25:06.175Z",
+ "day": 92,
+ "txs": 389727,
+ "signedTxs": 388954,
+ "addresses": 5636,
+ "packages": 906,
+ "deployers": 107,
+ "realms": 173,
+ "days": [
+  1,
+  373,
+  175,
+  230,
+  1282,
+  905,
+  1615,
+  1020,
+  1136,
+  1789,
+  12508,
+  13652,
+  9655,
+  5050,
+  4441,
+  5640,
+  5452,
+  4972,
+  5346,
+  4524,
+  4935,
+  3951,
+  4048,
+  5969,
+  5641,
+  5269,
+  5587,
+  5603,
+  5373,
+  5202,
+  6180,
+  5946,
+  6028,
+  5969,
+  6165,
+  5724,
+  5721,
+  5810,
+  5676,
+  6134,
+  5827,
+  5686,
+  6073,
+  5747,
+  4374,
+  4394,
+  4185,
+  4740,
+  4350,
+  4524,
+  4593,
+  4474,
+  4408,
+  4470,
+  4463,
+  3577,
+  3833,
+  4265,
+  4131,
+  4497,
+  4553,
+  4419,
+  4868,
+  3989,
+  4512,
+  4362,
+  4362,
+  3274,
+  3287,
+  2641,
+  3002,
+  2765,
+  2881,
+  3207,
+  3250,
+  3268,
+  3200,
+  3331,
+  3250,
+  3401,
+  3194,
+  2705,
+  3080,
+  2535,
+  3126,
+  3313,
+  3195,
+  3057,
+  2615,
+  3206,
+  2404,
+  1880,
+  287,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0
+ ],
+ "topApps": [
+  {
+   "name": "GnoSwap",
+   "path": "gno.land/r/gnoswap/gov/staker",
+   "callers": 797,
+   "calls": 44504
+  },
+  {
+   "name": "guardians",
+   "path": "gno.land/r/g1nmqhha0ua730vejxqhrelldm4pga5j5ptle5ea/guardians",
+   "callers": 328,
+   "calls": 3177
+  },
+  {
+   "name": "gnomic_airdrop",
+   "path": "gno.land/r/nym-thegnomic001/gnomic_airdrop",
+   "callers": 306,
+   "calls": 431
+  },
+  {
+   "name": "gnomi",
+   "path": "gno.land/r/g1n4pl5uc4yt5r96m9w6fmdznx3x0jyg8l6arhmt/gnomi/padv3",
+   "callers": 177,
+   "calls": 1032
+  },
+  {
+   "name": "drop",
+   "path": "gno.land/r/nym-wizards001/drop",
+   "callers": 176,
+   "calls": 184
+  },
+  {
+   "name": "bubblerumble",
+   "path": "gno.land/r/g1leu8d2vsplhehcfkjg50mwgdpxdkt8tztu95wr/bubblerumble5",
+   "callers": 171,
+   "calls": 89633
+  },
+  {
+   "name": "bazaar",
+   "path": "gno.land/r/g1n4pl5uc4yt5r96m9w6fmdznx3x0jyg8l6arhmt/bazaar/c/bazaargens",
+   "callers": 150,
+   "calls": 915
+  },
+  {
+   "name": "wbubble",
+   "path": "gno.land/r/g1leu8d2vsplhehcfkjg50mwgdpxdkt8tztu95wr/wbubble",
+   "callers": 138,
+   "calls": 1280
+  },
+  {
+   "name": "gnomic",
+   "path": "gno.land/r/nym-thegnomic001/gnomic",
+   "callers": 97,
+   "calls": 356
+  },
+  {
+   "name": "gnofly",
+   "path": "gno.land/r/g1t2kg2vtr3fukg43eujkn6x53gfdyakhngt4sfd/gnofly/nfts/planes",
+   "callers": 60,
+   "calls": 240
+  },
+  {
+   "name": "valopers",
+   "path": "gno.land/r/gnops/valopers",
+   "callers": 53,
+   "calls": 76
+  },
+  {
+   "name": "settlers",
+   "path": "gno.land/r/g17khqpukees4237dtn3astzapmp462vjhsz6st4/settlers/nft",
+   "callers": 35,
+   "calls": 35
+  }
+ ],
+ "topRealms": [
+  {
+   "path": "gno.land/r/gnoland/wugnot",
+   "callers": 856,
+   "calls": 14202
+  },
+  {
+   "path": "gno.land/r/gnoswap/router",
+   "callers": 762,
+   "calls": 5734
+  },
+  {
+   "path": "gno.land/r/gnoswap/gns",
+   "callers": 665,
+   "calls": 5562
+  },
+  {
+   "path": "gno.land/r/gnoswap/position",
+   "callers": 463,
+   "calls": 6376
+  },
+  {
+   "path": "gno.land/r/gnoswap/gnft",
+   "callers": 427,
+   "calls": 1507
+  },
+  {
+   "path": "gno.land/r/gnoswap/staker",
+   "callers": 425,
+   "calls": 7152
+  },
+  {
+   "path": "gno.land/r/gnoswap/gov/staker",
+   "callers": 341,
+   "calls": 7337
+  },
+  {
+   "path": "gno.land/r/g1nmqhha0ua730vejxqhrelldm4pga5j5ptle5ea/guardians",
+   "callers": 328,
+   "calls": 3177
+  },
+  {
+   "path": "gno.land/r/nym-thegnomic001/gnomic_airdrop",
+   "callers": 306,
+   "calls": 431
+  },
+  {
+   "path": "gno.land/r/g1n4pl5uc4yt5r96m9w6fmdznx3x0jyg8l6arhmt/gnomi/padv3",
+   "callers": 177,
+   "calls": 978
+  },
+  {
+   "path": "gno.land/r/nym-wizards001/drop",
+   "callers": 176,
+   "calls": 184
+  },
+  {
+   "path": "gno.land/r/g1n4pl5uc4yt5r96m9w6fmdznx3x0jyg8l6arhmt/bazaar/c/bazaargens",
+   "callers": 149,
+   "calls": 621
+  },
+  {
+   "path": "gno.land/r/sys/namereg/v0",
+   "callers": 148,
+   "calls": 148
+  },
+  {
+   "path": "gno.land/r/gnoswap/launchpad",
+   "callers": 143,
+   "calls": 6901
+  },
+  {
+   "path": "gno.land/r/g1leu8d2vsplhehcfkjg50mwgdpxdkt8tztu95wr/wbubble",
+   "callers": 138,
+   "calls": 1280
+  },
+  {
+   "path": "gno.land/r/g1leu8d2vsplhehcfkjg50mwgdpxdkt8tztu95wr/bubblerumble5",
+   "callers": 103,
+   "calls": 33964
+  },
+  {
+   "path": "gno.land/r/g1leu8d2vsplhehcfkjg50mwgdpxdkt8tztu95wr/bubblerumble6",
+   "callers": 102,
+   "calls": 31520
+  },
+  {
+   "path": "gno.land/r/gnoswap/emission",
+   "callers": 100,
+   "calls": 1054
+  },
+  {
+   "path": "gno.land/r/nym-thegnomic001/gnomic",
+   "callers": 97,
+   "calls": 356
+  },
+  {
+   "path": "gno.land/r/g1leu8d2vsplhehcfkjg50mwgdpxdkt8tztu95wr/bubblerumble3",
+   "callers": 89,
+   "calls": 5393
+  }
+ ]
+}
