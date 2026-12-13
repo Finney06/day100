@@ -84,7 +84,7 @@ export function HourClock({ peak, className = "" }: { peak: number | null; class
       <defs>
         <radialGradient id={`halo-${id}`} r="50%">
           <stop offset="86%" stopColor="#6cf6ce" stopOpacity="0" />
-          <stop offset="91%" stopColor="#6cf6ce" stopOpacity="0.14" />
+          <stop offset="91%" stopColor="#6cf6ce" stopOpacity="0.04" />
           <stop offset="100%" stopColor="#6cf6ce" stopOpacity="0" />
         </radialGradient>
         <radialGradient id={`face-${id}`} cx="32%" cy="22%" r="90%">
@@ -98,18 +98,18 @@ export function HourClock({ peak, className = "" }: { peak: number | null; class
           <stop offset="100%" stopColor="#aaffe4" stopOpacity="0.55" />
         </linearGradient>
         <radialGradient id={`light-${id}`}>
-          <stop offset="0%" stopColor="#6cf6ce" stopOpacity="0.2" />
+          <stop offset="0%" stopColor="#6cf6ce" stopOpacity="0.08" />
           <stop offset="100%" stopColor="#6cf6ce" stopOpacity="0" />
         </radialGradient>
         <linearGradient id={`side-${id}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#7ff0cf" stopOpacity="0.35" />
-          <stop offset="55%" stopColor="#2a8f75" stopOpacity="0.22" />
-          <stop offset="100%" stopColor="#6f5fe0" stopOpacity="0.3" />
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.22" />
+          <stop offset="55%" stopColor="#ffffff" stopOpacity="0.08" />
+          <stop offset="100%" stopColor="#ffffff" stopOpacity="0.14" />
         </linearGradient>
         <linearGradient id={`bezel-${id}`} x1="0.2" y1="0" x2="0.8" y2="1">
-          <stop offset="0%" stopColor="#d9fff2" stopOpacity="0.55" />
-          <stop offset="40%" stopColor="#5fd8b4" stopOpacity="0.22" />
-          <stop offset="100%" stopColor="#8f7bff" stopOpacity="0.4" />
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.7" />
+          <stop offset="40%" stopColor="#ffffff" stopOpacity="0.16" />
+          <stop offset="100%" stopColor="#ffffff" stopOpacity="0.45" />
         </linearGradient>
         <radialGradient id={`well-${id}`} cx="50%" cy="42%" r="60%">
           <stop offset="70%" stopColor="#000000" stopOpacity="0" />
@@ -141,9 +141,9 @@ export function HourClock({ peak, className = "" }: { peak: number | null; class
       <ellipse cx={C} cy={C + 16} rx={92} ry={84} fill={`url(#shadow-${id})`} />
       <circle cx={C} cy={C} r={100} fill={`url(#halo-${id})`} />
       <circle cx={C} cy={C + 6} r={FACE + 2} fill={`url(#side-${id})`} />
-      <circle cx={C} cy={C} r={FACE + 2} fill="#cffff0" fillOpacity={0.07} stroke={`url(#rim-${id})`} strokeWidth={1.4} />
+      <circle cx={C} cy={C} r={FACE + 2} fill="#ffffff" fillOpacity={0.04} stroke="#ffffff" strokeOpacity={0.85} strokeWidth={1.6} />
       <circle cx={C} cy={C} r={FACE - 2.5} fill="none" stroke={`url(#bezel-${id})`} strokeWidth={6} />
-      <circle cx={C} cy={C} r={FACE - 6} fill="#9ff5db" fillOpacity={0.06} />
+      <circle cx={C} cy={C} r={FACE - 6} fill="#ffffff" fillOpacity={0.035} />
       <circle cx={C} cy={C} r={FACE - 6} fill={`url(#face-${id})`} />
       <circle cx={C} cy={C} r={FACE - 6} fill={`url(#well-${id})`} stroke="#ffffff" strokeOpacity={0.12} strokeWidth={1} />
       <path d={arc(-64, -20, FACE - 1)} fill="none" stroke="#ffffff" strokeOpacity={0.55} strokeWidth={1.4} strokeLinecap="round" />
