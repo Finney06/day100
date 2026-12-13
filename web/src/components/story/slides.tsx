@@ -118,6 +118,40 @@ function GridPanel({ grid, stats, caption, delay }: { grid: ReactNode; stats: { 
   );
 }
 
+const dayDates = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+const dateOfDay = (d: number) => dayDates.format(new Date(Date.UTC(2026, 8, 12 + d)));
+
+/**
+ * For someone with only a few active days, a 100-key grid with one lit key says "you've
+ * barely started". This says the true thing better: these are your first steps.
+ */
+function FirstSteps({ days, today, delay }: { days: number[]; today: number; delay: number }) {
+  const left = Math.max(0, 100 - today);
+  return (
+    <Rise delay={delay} className="mt-auto">
+      <div className="glass rounded-[calc(var(--u)*7)] p-[calc(var(--u)*5)]">
+        <p className="t-meta text-[calc(var(--u)*2.8)]">{days.length === 1 ? "Your first day on gno.land" : "Your first days on gno.land"}</p>
+        <div className="mt-[calc(var(--u)*3)] flex gap-[calc(var(--u)*2.4)]">
+          {days.map((d, i) => (
+            <Reveal key={d} delay={delay + 0.35 + i * 0.15} y={10} className="flex-1">
+              <div
+                className="rounded-[calc(var(--u)*4.4)] border border-white/15 px-[calc(var(--u)*3.4)] py-[calc(var(--u)*3)]"
+                style={{ background: "linear-gradient(150deg, rgb(94 242 194 / 0.22), rgb(94 242 194 / 0.05) 60%, rgb(140 120 255 / 0.12))" }}
+              >
+                <p className="font-display text-[calc(var(--u)*7.4)] leading-none font-medium tracking-[-0.03em] text-white">Day {d}</p>
+                <p className="t-meta mt-[calc(var(--u)*1.4)] text-[calc(var(--u)*2.6)]">{dateOfDay(d)}</p>
+              </div>
+            </Reveal>
+          ))}
+        </div>
+        <p className="t-lead mt-[calc(var(--u)*3.6)] text-[calc(var(--u)*3.6)]">
+          Your streak starts here.{left > 0 ? ` ${left} ${left === 1 ? "day" : "days"} until Day 100.` : ""}
+        </p>
+      </div>
+    </Rise>
+  );
+}
+
 /* ---------- 1. Intro ---------- */
 
 function IntroSlide({ ctx }: { ctx: StoryContext }) {
@@ -246,12 +280,17 @@ function TransactionsSlide({ ctx }: { ctx: StoryContext }) {
         <p className="t-lead mt-[calc(var(--u)*3)]">signed in your first 100 days</p>
         <p className="t-meta mt-[calc(var(--u)*2)]">{networkSplit(s)}</p>
       </Reveal>
-      <GridPanel
-        delay={0.85}
-        grid={<ActivityGrid activeDays={s.activeDays} intensity={dayIntensity(s)} today={ctx.today} gap={u(1.1)} delay={1.1} />}
-        stats={[{ value: fmt(active), label: plural(active, "active day") }, { value: `${s.longestStreak}`, label: "day streak" }, third]}
-        caption="Sep 12 → Dec 21 · 1 key = 1 day · brighter = busier"
-      />
+      {active > 0 && active <= 3 ? (
+        // Just starting: show the days themselves, not a nearly empty grid.
+        <FirstSteps days={daysInWindow(s.activeDays).slice(0, 3)} today={ctx.today} delay={0.85} />
+      ) : (
+        <GridPanel
+          delay={0.85}
+          grid={<ActivityGrid activeDays={s.activeDays} intensity={dayIntensity(s)} today={ctx.today} gap={u(1.1)} delay={1.1} />}
+          stats={[{ value: fmt(active), label: plural(active, "active day") }, { value: `${s.longestStreak}`, label: "day streak" }, third]}
+          caption="Sep 12 → Dec 21 · 1 key = 1 day · brighter = busier"
+        />
+      )}
     </Slide>
   );
 }

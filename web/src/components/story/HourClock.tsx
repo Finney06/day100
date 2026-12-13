@@ -102,14 +102,14 @@ export function HourClock({ peak, className = "" }: { peak: number | null; class
           <stop offset="100%" stopColor="#6cf6ce" stopOpacity="0" />
         </radialGradient>
         <linearGradient id={`side-${id}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.22" />
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.12" />
           <stop offset="55%" stopColor="#ffffff" stopOpacity="0.08" />
-          <stop offset="100%" stopColor="#ffffff" stopOpacity="0.14" />
+          <stop offset="100%" stopColor="#ffffff" stopOpacity="0.06" />
         </linearGradient>
         <linearGradient id={`bezel-${id}`} x1="0.2" y1="0" x2="0.8" y2="1">
-          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.7" />
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.32" />
           <stop offset="40%" stopColor="#ffffff" stopOpacity="0.16" />
-          <stop offset="100%" stopColor="#ffffff" stopOpacity="0.45" />
+          <stop offset="100%" stopColor="#ffffff" stopOpacity="0.18" />
         </linearGradient>
         <radialGradient id={`well-${id}`} cx="50%" cy="42%" r="60%">
           <stop offset="70%" stopColor="#000000" stopOpacity="0" />
@@ -141,9 +141,10 @@ export function HourClock({ peak, className = "" }: { peak: number | null; class
       <ellipse cx={C} cy={C + 16} rx={92} ry={84} fill={`url(#shadow-${id})`} />
       <circle cx={C} cy={C} r={100} fill={`url(#halo-${id})`} />
       <circle cx={C} cy={C + 6} r={FACE + 2} fill={`url(#side-${id})`} />
-      <circle cx={C} cy={C} r={FACE + 2} fill="#ffffff" fillOpacity={0.04} stroke="#ffffff" strokeOpacity={0.85} strokeWidth={1.6} />
+      <circle cx={C} cy={C} r={FACE + 3.2} fill="none" stroke="#020807" strokeOpacity={0.9} strokeWidth={2} />
+      <circle cx={C} cy={C} r={FACE + 2} fill="#0b1a18" fillOpacity={0.55} stroke={`url(#rim-${id})`} strokeWidth={1.2} />
       <circle cx={C} cy={C} r={FACE - 2.5} fill="none" stroke={`url(#bezel-${id})`} strokeWidth={6} />
-      <circle cx={C} cy={C} r={FACE - 6} fill="#ffffff" fillOpacity={0.035} />
+      <circle cx={C} cy={C} r={FACE - 6} fill="#071311" fillOpacity={0.5} />
       <circle cx={C} cy={C} r={FACE - 6} fill={`url(#face-${id})`} />
       <circle cx={C} cy={C} r={FACE - 6} fill={`url(#well-${id})`} stroke="#ffffff" strokeOpacity={0.12} strokeWidth={1} />
       <path d={arc(-64, -20, FACE - 1)} fill="none" stroke="#ffffff" strokeOpacity={0.55} strokeWidth={1.4} strokeLinecap="round" />
