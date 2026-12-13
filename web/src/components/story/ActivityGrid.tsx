@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
+import { useReducedMotion } from "motion/react";
 import type { CSSProperties } from "react";
 import { daysInWindow } from "@/lib/story";
 
@@ -59,17 +59,21 @@ export function ActivityGrid({
           ? `aspect-square rounded-[22%] ${on ? "mini-on" : "bg-white/8"}`
           : `relative aspect-square rounded-[22%] ${on ? "key-on" : future ? "key-future" : "key-off"} ${isToday ? "key-today" : ""}`;
         if (!animated) return <span key={day} className={cls} style={style} />;
+        // Plain CSS keyframes on transform and opacity: the compositor plays all hundred
+        // without the main thread, where a hundred JS springs would stutter on slow laptops.
+        const wait = on ? delay + (day % 10) * 0.035 + Math.floor(day / 10) * 0.05 : delay * 0.5 + day * 0.002;
+        const enter = on ? `cell-pop 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.25) ${wait}s both` : `cell-fade 0.5s ease-out ${wait}s both`;
         return (
-          <motion.span
+          <span
             key={day}
-            className={cls}
-            style={isToday && !on ? { ...style, animation: "pulse-cell 1.6s ease-in-out infinite" } : style}
-            initial={on ? { scale: 0.2, opacity: 0, filter: "brightness(3)" } : { opacity: 0 }}
-            animate={{ scale: 1, opacity: 1, filter: "brightness(1)" }}
-            transition={
-              on
-                ? { delay: delay + (day % 10) * 0.035 + Math.floor(day / 10) * 0.05, type: "spring", stiffness: 420, damping: 20 }
-                : { delay: delay * 0.5 + day * 0.002, duration: 0.5 }
+            // Active days flash white as they pop in (key-flash), then settle to their colour.
+            className={on && !mini ? `${cls} key-flash` : cls}
+            style={
+              {
+                ...style,
+                "--wait": `${wait}s`,
+                animation: isToday && !on ? `${enter}, pulse-cell 1.6s ease-in-out ${wait + 0.5}s infinite` : enter,
+              } as CSSProperties
             }
           />
         );

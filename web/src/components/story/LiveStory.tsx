@@ -54,7 +54,9 @@ function useLiveStats(who: string): Live {
     (async () => {
       let finished = false;
       try {
-        const res = await fetch(`/api/stats/${encodeURIComponent(who)}`, { signal: ctrl.signal, cache: "no-store" });
+        // The time zone lets the server sign a share snapshot with the persona this viewer sees.
+        const tz = -new Date().getTimezoneOffset() / 60;
+        const res = await fetch(`/api/stats/${encodeURIComponent(who)}?tz=${tz}`, { signal: ctrl.signal, cache: "no-store" });
         if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
         const reader = res.body.getReader();
         const decoder = new TextDecoder();

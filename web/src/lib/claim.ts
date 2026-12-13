@@ -28,9 +28,26 @@ export type ClaimResult =
   | { ok: true; hash: string; address: string }
   | { ok: false; message: string; alreadyClaimed?: boolean };
 
+/**
+ * Whether the realm can take a claim yet, from /api/realm. Only a definite "not yet" stops
+ * the claim: if the check itself fails, Adena and the chain still get the final word.
+ */
+async function notLiveYet(): Promise<string | null> {
+  const r = await fetch("/api/realm", { cache: "no-store" })
+    .then((res) => res.json() as Promise<{ status?: string }>)
+    .catch(() => null);
+  if (r?.status === "inert") {
+    return "The Day 100 realm is in gno.land's approval queue. Badges open as soon as an approver switches it on.";
+  }
+  if (r?.status === "absent") return "The Day 100 realm isn't on this network yet. Badges open once it's published.";
+  return null;
+}
+
 /** Asks Adena to sign Claim(favorite). `favorite` is a realm path or "" for no vote. */
 export async function claimBadge(favorite: string): Promise<ClaimResult> {
   try {
+    const blocked = await notLiveYet();
+    if (blocked) return { ok: false, message: blocked };
     const net = NETWORKS[REALM.network];
     const account = await connectAdena(net.chainId);
     const adena = getAdena();

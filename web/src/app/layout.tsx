@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Doto, Funnel_Display, Funnel_Sans, Geist_Mono } from "next/font/google";
+import { FxProbe } from "@/components/FxProbe";
+import { DISPLAY_BOOT } from "@/lib/display";
 import "./globals.css";
 
 const display = Funnel_Display({
@@ -66,8 +68,22 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${display.variable} ${sans.variable} ${mono.variable} ${dot.variable}`}>
-      <body className="min-h-dvh bg-void text-mist antialiased">{children}</body>
+    // The boot script sets data-fx and data-grain on <html> before the first paint, from
+    // the viewer's display settings; React then leaves those attributes alone.
+    <html
+      lang="en"
+      className={`${display.variable} ${sans.variable} ${mono.variable} ${dot.variable}`}
+      data-fx="full"
+      data-grain="on"
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: DISPLAY_BOOT }} />
+      </head>
+      <body className="min-h-dvh bg-void text-mist antialiased">
+        {children}
+        <FxProbe />
+      </body>
     </html>
   );
 }

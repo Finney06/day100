@@ -143,6 +143,9 @@ export type MoodId = keyof typeof MOODS;
 
 const GLIDE = { duration: 1.4, ease: [0.22, 1, 0.36, 1] } as const;
 
+/** The largest orb size any mood uses. */
+const ORB_MAX = 38;
+
 export function Backdrop({ mood, tint }: { mood: MoodId; tint?: string }) {
   const reduce = useReducedMotion();
   const m = MOODS[mood] as Mood;
@@ -151,22 +154,30 @@ export function Backdrop({ mood, tint }: { mood: MoodId; tint?: string }) {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
       <div className="absolute inset-0" style={{ background: "radial-gradient(120% 80% at 50% 45%, #041310 0%, #02070a 72%)" }} />
+      {/* Lights and orbs move and resize with transforms, never left/top/width/height:
+          a mood change then slides layers that are already drawn, instead of laying out
+          and repainting them on every frame. */}
       {m.glows.map((g, i) => (
         <motion.div
           key={i}
-          className="absolute -translate-x-1/2 -translate-y-1/2"
-          style={{ background: "radial-gradient(closest-side, currentColor, transparent)" }}
+          className="absolute inset-0"
           initial={false}
-          animate={{
-            left: `${g.x}%`,
-            top: `${g.y}%`,
-            width: `${g.w}%`,
-            height: `${g.h}%`,
-            color: i === 0 && tint ? tint : g.color,
-            opacity: g.opacity,
-          }}
+          animate={{ x: `${g.x - 50}%`, y: `${g.y - 50}%` }}
           transition={t}
-        />
+        >
+          <motion.div
+            className="absolute inset-0"
+            style={{ background: "radial-gradient(closest-side, currentColor, transparent)" }}
+            initial={false}
+            animate={{
+              scaleX: g.w / 100,
+              scaleY: g.h / 100,
+              color: i === 0 && tint ? tint : g.color,
+              opacity: g.opacity,
+            }}
+            transition={t}
+          />
+        </motion.div>
       ))}
       <OrbAt orb={m.mint} kind="mint" transition={t} delay={0} />
       <OrbAt orb={m.violet} kind="violet" transition={t} delay={1.7} />
@@ -187,17 +198,20 @@ function OrbAt({
   delay: number;
 }) {
   return (
-    <motion.div
-      className="absolute"
-      initial={false}
-      animate={{ left: `${orb.x}%`, top: `${orb.y}%`, fontSize: `calc(var(--u, 3.9px) * ${orb.size / 10})` }}
-      transition={transition}
-      style={{ translate: "-50% -50%" }}
-    >
-      <div
-        className={`orb orb-${kind} size-[10em]`}
-        style={{ animation: `float-y ${kind === "mint" ? 7 : 9}s ease-in-out ${delay}s infinite` }}
-      />
+    <motion.div className="absolute inset-0" initial={false} animate={{ x: `${orb.x}%`, y: `${orb.y}%` }} transition={transition}>
+      {/* Drawn at the largest orb size and scaled down, which stays crisp. */}
+      <motion.div
+        className="absolute top-0 left-0"
+        style={{ translate: "-50% -50%", fontSize: `calc(var(--u, 3.9px) * ${ORB_MAX / 10})` }}
+        initial={false}
+        animate={{ scale: orb.size / ORB_MAX }}
+        transition={transition}
+      >
+        <div
+          className={`orb orb-${kind} float-orb size-[10em]`}
+          style={{ animationDuration: `${kind === "mint" ? 7 : 9}s`, animationDelay: `${delay}s` }}
+        />
+      </motion.div>
     </motion.div>
   );
 }

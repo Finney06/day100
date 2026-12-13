@@ -82,6 +82,30 @@ export async function packageFiles(network: Network, pkgPath: string, timeoutMs 
   return r.data.split("\n").filter(Boolean);
 }
 
+/** What a network holds at a package path. */
+export type PackageState =
+  | { status: "live" }
+  | { status: "inert"; height: number | null; reason: string }
+  | { status: "absent" };
+
+/**
+ * Whether the package at `pkgPath` is live, waiting for approval, or absent.
+ *
+ * Both gno.land networks run the "inert" code submission policy: a published package is
+ * stored but stays switched off until one of the chain's package approvers enables it.
+ * Until then vm/qfile answers "not available", the same as for a path nobody used, so
+ * only vm/qpkgmeta_json can tell "submitted" from "never published".
+ */
+export async function packageStatus(network: Network, pkgPath: string, timeoutMs = 20_000): Promise<PackageState> {
+  const r = await abciQuery(network, "vm/qpkgmeta_json", pkgPath, timeoutMs);
+  if (r.error) throw new ChainError(r.error);
+  const meta = JSON.parse(r.data) as { status?: string; height?: number; reason?: string };
+  if (meta.status === "live") return { status: "live" };
+  if (meta.status === "absent") return { status: "absent" };
+  if (meta.status === "inert") return { status: "inert", height: meta.height ?? null, reason: meta.reason ?? "" };
+  throw new ChainError(`The ${NETWORKS[network].label} RPC reported an unknown package status.`);
+}
+
 /**
  * The file names of the package `creator` published at `pkgPath`, read from the indexer,
  * or null if they haven't published it. A second opinion for when the RPC is overloaded:

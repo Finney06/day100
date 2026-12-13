@@ -3,7 +3,9 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { DisplayMenu } from "@/components/DisplayMenu";
 import { Backdrop, MOODS, type MoodId } from "@/components/glass/Backdrop";
+import { useFx } from "@/lib/display";
 
 export interface SlideControls {
   replay: () => void;
@@ -30,13 +32,21 @@ const GLIDE = [0.22, 1, 0.36, 1] as const;
 export function StoryStage({ mood, children }: { mood: MoodId; children: ReactNode }) {
   const glow = MOODS[mood].glows[0].color;
   return (
-    <main className="story-stage grain-fixed">
-      <motion.div
-        aria-hidden
-        className="pointer-events-none absolute top-1/2 left-1/2 -z-10 aspect-square w-[min(120vw,1100px)] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-25 blur-[140px]"
-        animate={{ backgroundColor: glow }}
-        transition={{ duration: 1.2, ease: "easeOut" }}
-      />
+    <main className="story-stage">
+      {/* A soft gradient light, not a blurred circle: a blur this size is redrawn on every
+          frame of a colour change. Moods crossfade, which only touches opacity. */}
+      <AnimatePresence initial={false}>
+        <motion.div
+          key={glow}
+          aria-hidden
+          className="pointer-events-none absolute top-1/2 left-1/2 -z-10 aspect-square w-[min(150vw,1500px)] -translate-x-1/2 -translate-y-1/2"
+          style={{ background: `radial-gradient(closest-side, ${glow}, transparent)` }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 0.22 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 1.2, ease: "easeOut" }}
+        />
+      </AnimatePresence>
       {children}
     </main>
   );
@@ -73,17 +83,19 @@ export function StoryPlayer({
   initiallyPaused?: boolean;
 }) {
   const reduce = useReducedMotion();
+  const lite = useFx() === "lite";
   const [index, setIndex] = useState(() => Math.min(Math.max(initialIndex, 0), slides.length - 1));
   const [dir, setDir] = useState(1);
   const [run, setRun] = useState(0);
   const [userPaused, setUserPaused] = useState(initiallyPaused);
   const [holding, setHolding] = useState(false);
   const [hidden, setHidden] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const press = useRef<{ x: number; y: number; t: number } | null>(null);
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const slide = slides[index];
-  const paused = userPaused || holding || hidden;
+  const paused = userPaused || holding || hidden || menuOpen;
 
   const go = useCallback(
     (to: number) => {
@@ -161,8 +173,13 @@ export function StoryPlayer({
   };
 
   // Slides glide through depth: the new one swings in from the side, the old one turns
-  // away and sinks back, like panes of glass on a carousel.
-  const variants = {
+  // away and sinks back, like panes of glass on a carousel. Lite effects slide flat, which
+  // a slower graphics chip can keep smooth.
+  const variants = lite && !reduce ? {
+    enter: (d: number) => ({ opacity: 0, x: d > 0 ? "14%" : "-14%" }),
+    center: { opacity: 1, x: "0%", transition: { duration: 0.55, ease: GLIDE } },
+    exit: (d: number) => ({ opacity: 0, x: d > 0 ? "-10%" : "10%", transition: { duration: 0.35, ease: "easeIn" as const } }),
+  } : {
     enter: (d: number) =>
       reduce ? { opacity: 0 } : { opacity: 0, x: d > 0 ? "38%" : "-38%", rotateY: d > 0 ? -32 : 32, z: -180, scale: 0.96 },
     center: {
@@ -262,6 +279,7 @@ export function StoryPlayer({
             <div className="mt-[calc(var(--u)*3.4)] flex items-center justify-between gap-3">
               <WhoChip title={title} day={day} />
               <div className="pointer-events-auto flex shrink-0 items-center gap-[calc(var(--u)*2)]">
+                <DisplayMenu variant="story" onOpenChange={setMenuOpen} />
                 <button
                   type="button"
                   className="icon-btn"

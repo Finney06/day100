@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { currentFx, onFxChange } from "@/lib/display";
 
 /**
  * A real-time glass "100": extruded, bevelled, refracting a glowing backdrop, with
@@ -26,6 +27,11 @@ export default function GlassHundredScene({
     if (!el) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const coarse = window.matchMedia("(pointer: coarse)").matches;
+    // Lite effects (see lib/display): one pixel per screen pixel, and no idle motion.
+    let lite = currentFx() === "lite";
+    const ratio = () => Math.min(window.devicePixelRatio || 1, lite ? 1 : coarse ? 1.75 : 2);
+    // Something changed that the next frame must show, even when holding still.
+    let dirty = true;
 
     let renderer: THREE.WebGLRenderer;
     try {
@@ -35,7 +41,7 @@ export default function GlassHundredScene({
       queueMicrotask(() => setFailed(true));
       return;
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, coarse ? 1.75 : 2));
+    renderer.setPixelRatio(ratio());
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.2;
     renderer.domElement.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block";
@@ -132,6 +138,7 @@ export default function GlassHundredScene({
       const heightFit = (variant === "hero" ? 0.5 : 0.3) * viewH / 2.9;
       baseScale = Math.min(widthFit, heightFit);
       baseY = variant === "hero" ? 0 : viewH * 0.13;
+      dirty = true;
     };
     layout();
     requestAnimationFrame(layout);
@@ -149,17 +156,29 @@ export default function GlassHundredScene({
     window.addEventListener("pointermove", onMove);
 
     const t0 = performance.now();
+    let last = t0;
+    // Clock for the idle sway; it stops while the glass holds still (and while off screen).
+    let sway = reduce ? 10 : 0;
     let first = true;
     const easeOut = (x: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
     const tick = () => {
-      const t = reduce ? 10 : (performance.now() - t0) / 1000;
+      const now = performance.now();
+      const t = reduce ? 10 : (now - t0) / 1000;
+      // Lite: after the swing-in the glass holds still, and draws only when the pointer
+      // leans it or the view changes, instead of on every frame.
+      const still = lite && t >= 1.9;
+      if (!still) sway += Math.min(now - last, 100) / 1000;
+      last = now;
+      const leaning = Math.abs(target.x - lean.x) > 0.002 || Math.abs(target.y - lean.y) > 0.002;
+      if (still && !leaning && !dirty && !first) return;
+      dirty = false;
       const e = easeOut(t / 1.8);
       lean.x += (target.x - lean.x) * 0.05;
       lean.y += (target.y - lean.y) * 0.05;
-      const idleY = -0.3 + Math.sin(t * 0.45) * 0.16;
+      const idleY = -0.3 + Math.sin(sway * 0.45) * 0.16;
       group.rotation.y = THREE.MathUtils.lerp(-1.5, idleY, e) + lean.x * 0.22;
-      group.rotation.x = THREE.MathUtils.lerp(0.5, 0.1 + Math.sin(t * 0.33) * 0.05, e) + lean.y * 0.12;
-      group.position.y = baseY + Math.sin(t * 0.9) * 0.07 * baseScale + (1 - e) * -0.8;
+      group.rotation.x = THREE.MathUtils.lerp(0.5, 0.1 + Math.sin(sway * 0.33) * 0.05, e) + lean.y * 0.12;
+      group.position.y = baseY + Math.sin(sway * 0.9) * 0.07 * baseScale + (1 - e) * -0.8;
       group.scale.setScalar(baseScale * THREE.MathUtils.lerp(0.82, 1, e));
       renderer.render(scene, cam);
       if (first) {
@@ -167,6 +186,14 @@ export default function GlassHundredScene({
         setReady(true);
       }
     };
+    const offFx = onFxChange((fx) => {
+      lite = fx === "lite";
+      renderer.setPixelRatio(ratio());
+      layout();
+      if (reduce) tick();
+    });
+    // Set further down, for the animated path only; cleanup runs on both paths.
+    const watch: { io?: IntersectionObserver } = {};
     if (reduce) {
       tick();
       const again = () => tick();
@@ -183,7 +210,21 @@ export default function GlassHundredScene({
     }
     renderer.setAnimationLoop(tick);
 
+    // Refraction is the costliest thing on the page: draw only while it can be seen.
+    let shown = true;
+    watch.io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting === shown) return;
+        shown = entry.isIntersecting;
+        renderer.setAnimationLoop(shown ? tick : null);
+      },
+      { rootMargin: "80px 0px" },
+    );
+    watch.io.observe(el);
+
     function cleanup() {
+      offFx();
+      watch.io?.disconnect();
       window.removeEventListener("pointermove", onMove);
       renderer.setAnimationLoop(null);
       pillGeo.dispose();

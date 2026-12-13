@@ -5,7 +5,23 @@ import { ADENA, AdenaError, connectAdena, currentAccount, explainFailure, getAde
 import { NETWORKS, isAddress, shortAddress, type Network } from "@/lib/gnoland";
 import type { LocalPackage } from "./packages";
 
-type Status = { state: "live"; files: string[] } | { state: "missing" } | { state: "unknown"; message: string };
+type Status =
+  | { state: "live" }
+  | { state: "pending"; height: number | null }
+  | { state: "missing" }
+  | { state: "unknown"; message: string };
+
+type StatusReply = { state?: "live" | "pending" | "missing"; height?: number | null; error?: string };
+
+function toStatus(j: StatusReply): Status {
+  if (j.state === "live") return { state: "live" };
+  if (j.state === "missing") return { state: "missing" };
+  if (j.state === "pending") return { state: "pending", height: j.height ?? null };
+  return { state: "unknown", message: j.error ?? "Couldn't check." };
+}
+
+/** Submitted is enough to unlock the next step: approvers type-check a package only when they enable it. */
+const submitted = (s: Status | null | undefined) => s?.state === "live" || s?.state === "pending";
 type Job = { state: "waiting" } | { state: "done"; hash: string } | { state: "failed"; message: string };
 /** Who owns the username on a network: an address, nobody, or no answer. */
 type NameStatus = { state: "owned"; owner: string } | { state: "free" } | { state: "unknown" };
@@ -51,15 +67,10 @@ export function DeployPanel({ packages }: { packages: LocalPackage[] }) {
       const by = isAddress(ns) ? ns : creator;
       const q = `network=${network}&path=${encodeURIComponent(pkg.path)}${by ? `&creator=${by}` : ""}`;
       fetch(`/deploy/status?${q}`, { cache: "no-store" })
-        .then((r) => r.json() as Promise<{ exists?: boolean; files?: string[]; error?: string }>)
+        .then((r) => r.json() as Promise<StatusReply>)
         .then((j) => {
           if (cancelled) return;
-          const next: Status = j.error
-            ? { state: "unknown", message: j.error }
-            : j.exists
-              ? { state: "live", files: j.files ?? [] }
-              : { state: "missing" };
-          setStatus((s) => ({ ...s, [key(network, pkg.path)]: next }));
+          setStatus((s) => ({ ...s, [key(network, pkg.path)]: toStatus(j) }));
         })
         .catch(() => {
           if (!cancelled) setStatus((s) => ({ ...s, [key(network, pkg.path)]: { state: "unknown", message: "Couldn't check." } }));
@@ -279,13 +290,18 @@ export function DeployPanel({ packages }: { packages: LocalPackage[] }) {
         </p>
       ) : null}
 
-      <ol className="mt-8 space-y-4">
+      <p className="mt-8 max-w-2xl text-sm leading-relaxed text-mist/60">
+        Both gno.land networks hold every new package until one of their package approvers switches it on. A step shows{" "}
+        <span className="text-peach">Waiting for approval</span> once it&apos;s submitted, and the next step unlocks straight away.
+      </p>
+
+      <ol className="mt-6 space-y-4">
         {packages.map((pkg, i) => {
           const k = key(network, pkg.path);
           const st = status[k];
           const job = jobs[k];
           const before = i > 0 ? status[key(network, packages[i - 1].path)] : null;
-          const blocked = before !== null && before?.state !== "live";
+          const blocked = before !== null && !submitted(before);
           const needsName = i === 0 && nameMissing;
           const live = st?.state === "live";
           return (
@@ -311,6 +327,11 @@ export function DeployPanel({ packages }: { packages: LocalPackage[] }) {
                   >
                     Open on {net.label} ↗
                   </a>
+                ) : st?.state === "pending" ? (
+                  <p className="max-w-xl text-sm text-mist/70">
+                    Submitted{st.height ? ` in block ${st.height.toLocaleString("en-US")}` : ""}. It goes live when a {net.label} approver
+                    switches it on. Nothing to do here meanwhile.
+                  </p>
                 ) : (
                   <button
                     type="button"
@@ -349,6 +370,8 @@ function StatusChip({ status }: { status: Status | undefined }) {
     ? ["Checking…", "text-mist/60 ring-mist/20"]
     : status.state === "live"
       ? ["Live", "text-mint ring-mint/50"]
+      : status.state === "pending"
+        ? ["Waiting for approval", "text-peach ring-peach/50"]
       : status.state === "missing"
         ? ["Not published yet", "text-mist/80 ring-mist/25"]
         : [status.message, "text-coral ring-coral/40"];

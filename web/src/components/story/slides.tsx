@@ -739,7 +739,10 @@ function SummarySlide({ ctx, controls }: { ctx: StoryContext; controls: SlideCon
   const [claimed, setClaimed] = useState(false);
   const s = ctx.stats;
   const slug = s.sample ? s.address : (s.name ?? shortAddress(s.address).replace("…", "-"));
-  const pageUrl = typeof window === "undefined" ? "" : `${window.location.origin}/u/${s.address}`;
+  // The link carries the signed snapshot, so its preview on X, WhatsApp or Telegram shows this card.
+  const linkWho = s.sample ? s.address : (s.name ?? s.address);
+  const pageUrl =
+    typeof window === "undefined" ? "" : `${window.location.origin}/u/${linkWho}${s.share ? `?s=${s.share}` : ""}`;
   const text = shareText(s, ctx.persona, ctx.today);
   const intent = `https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(pageUrl)}`;
 

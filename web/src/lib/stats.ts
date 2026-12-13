@@ -92,6 +92,9 @@ export interface WrappedStats {
 
   /** The address's first few actions, oldest first. */
   moves?: Move[];
+
+  /** Signed snapshot of this card for share links (?s=…), so link previews can show it. See lib/share.ts. */
+  share?: string | null;
   /** Where the address stands on mainnet. Null when it has no mainnet transactions. */
   standing?: Standing | null;
   /** The whole network, for context. */
