@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ADENA, AdenaError, connectAdena, explainFailure, getAdena } from "@/lib/adena";
+import { ADENA, AdenaError, connectAdena, currentAccount, explainFailure, getAdena } from "@/lib/adena";
 import { NETWORKS, isAddress, shortAddress, type Network } from "@/lib/gnoland";
 import type { LocalPackage } from "./packages";
 
@@ -27,11 +27,30 @@ export function DeployPanel({ packages }: { packages: LocalPackage[] }) {
   const firstNs = packages[0] ? namespaceOf(packages[0].path) : "";
   const nymName = firstNs.startsWith("nym-") ? firstNs : null;
 
+  // If this site is already connected to Adena, read the wallet quietly (no popup), so the
+  // checks below can ask the indexer about it straight away.
+  useEffect(() => {
+    let cancelled = false;
+    void currentAccount().then((acct) => {
+      if (!cancelled && acct) setAccount((a) => a ?? acct);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Who would have published these: the username's owner, else the connected wallet.
+  const nameNow = names[network];
+  const creator = nameNow?.state === "owned" ? nameNow.owner : (account?.address ?? "");
+
   // Is each path already published on this network?
   useEffect(() => {
     let cancelled = false;
     for (const pkg of packages) {
-      fetch(`/deploy/status?network=${network}&path=${encodeURIComponent(pkg.path)}`, { cache: "no-store" })
+      const ns = namespaceOf(pkg.path);
+      const by = isAddress(ns) ? ns : creator;
+      const q = `network=${network}&path=${encodeURIComponent(pkg.path)}${by ? `&creator=${by}` : ""}`;
+      fetch(`/deploy/status?${q}`, { cache: "no-store" })
         .then((r) => r.json() as Promise<{ exists?: boolean; files?: string[]; error?: string }>)
         .then((j) => {
           if (cancelled) return;
@@ -49,13 +68,14 @@ export function DeployPanel({ packages }: { packages: LocalPackage[] }) {
     return () => {
       cancelled = true;
     };
-  }, [network, packages, round]);
+  }, [network, packages, round, creator]);
 
   // Does a wallet already own the username on this network?
   useEffect(() => {
     if (!nymName) return;
     let cancelled = false;
-    fetch(`/deploy/status?network=${network}&name=${nymName}`, { cache: "no-store" })
+    const by = account?.address ? `&creator=${account.address}` : "";
+    fetch(`/deploy/status?network=${network}&name=${nymName}${by}`, { cache: "no-store" })
       .then((r) => r.json() as Promise<{ owner?: string | null; error?: string }>)
       .then((j) => {
         if (cancelled) return;
@@ -68,7 +88,7 @@ export function DeployPanel({ packages }: { packages: LocalPackage[] }) {
     return () => {
       cancelled = true;
     };
-  }, [network, nymName, round]);
+  }, [network, nymName, round, account?.address]);
 
   async function connect() {
     setWalletError(null);
@@ -210,18 +230,38 @@ export function DeployPanel({ packages }: { packages: LocalPackage[] }) {
                   : ""}
               </p>
               <div className="mt-4 flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  onClick={registerName}
-                  disabled={!nameStatus || nameJob?.state === "waiting"}
-                  className="rounded-full bg-mint px-5 py-2.5 text-sm font-semibold text-void disabled:opacity-60"
-                >
-                  {nameJob?.state === "waiting"
-                    ? "Waiting for Adena…"
-                    : !nameStatus
-                      ? "Checking the name…"
-                      : `Register ${nymName} on ${net.label}`}
-                </button>
+                {nameStatus?.state === "unknown" && nameJob?.state !== "waiting" ? (
+                  // No answer isn't "not registered": offer a re-check first, registering second.
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setRound((r) => r + 1)}
+                      className="rounded-full bg-mint px-5 py-2.5 text-sm font-semibold text-void"
+                    >
+                      Check again
+                    </button>
+                    <button
+                      type="button"
+                      onClick={registerName}
+                      className="text-sm text-mist/60 underline underline-offset-4 hover:text-mist"
+                    >
+                      Register anyway
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={registerName}
+                    disabled={!nameStatus || nameJob?.state === "waiting"}
+                    className="rounded-full bg-mint px-5 py-2.5 text-sm font-semibold text-void disabled:opacity-60"
+                  >
+                    {nameJob?.state === "waiting"
+                      ? "Waiting for Adena…"
+                      : !nameStatus
+                        ? "Checking the name…"
+                        : `Register ${nymName} on ${net.label}`}
+                  </button>
+                )}
                 {nameJob?.state === "done" ? (
                   <span className="text-sm text-mint">Registered. Tx {nameJob.hash.slice(0, 10)}…</span>
                 ) : null}

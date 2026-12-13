@@ -51,7 +51,8 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/stats/[who]">) 
           const stats = await statsFor(address, (p) => send({ type: "progress", ...p }));
           // Don't hold a finished card for a slow name lookup: wait two seconds at most.
           const late = new Promise<null>((r) => setTimeout(() => r(null), 2_000));
-          send({ type: "stats", stats: { ...stats, name: await Promise.race([name, late]) } });
+          // The registry's answer wins; when it's silent, the name the address registered itself.
+          send({ type: "stats", stats: { ...stats, name: (await Promise.race([name, late])) ?? stats.name ?? null } });
         }
       } catch {
         send({ type: "error", code: "chain", message: CHAIN_DOWN });

@@ -82,6 +82,31 @@ export async function packageFiles(network: Network, pkgPath: string, timeoutMs 
   return r.data.split("\n").filter(Boolean);
 }
 
+/**
+ * The file names of the package `creator` published at `pkgPath`, read from the indexer,
+ * or null if they haven't published it. A second opinion for when the RPC is overloaded:
+ * it can time out, or answer from a node that hasn't caught up yet.
+ */
+export async function deployedFiles(network: Network, pkgPath: string, creator: string): Promise<string[] | null> {
+  const { latestBlockHeight } = await gql<{ latestBlockHeight: number }>(network, "{ latestBlockHeight }", {}, 20_000);
+  type Found = { getTransactions: { messages: { value: { package?: { path: string; files: { name: string }[] } } }[] }[] };
+  const data = await gql<Found>(
+    network,
+    `query($a:String!,$lo:Int!){ getTransactions(where:{ success:{eq:true}, block_height:{gt:$lo},
+      messages:{ value:{ MsgAddPackage:{ creator:{eq:$a} } } } } limit:200){
+      messages { value { ... on MsgAddPackage { package { path files { name } } } } } } }`,
+    // About two weeks of blocks: plenty for a hackathon, and keeps the search quick.
+    { a: creator, lo: Math.max(0, latestBlockHeight - 400_000) },
+    25_000,
+  );
+  for (const tx of data.getTransactions) {
+    for (const m of tx.messages) {
+      if (m.value.package?.path === pkgPath) return m.value.package.files.map((f) => f.name);
+    }
+  }
+  return null;
+}
+
 /** Reads the value out of a qeval string result: `("abc" string)` -> "abc". */
 export function qevalString(raw: string): string | null {
   const m = /^\("((?:[^"\\]|\\.)*)" string\)\s*$/.exec(raw.trim());

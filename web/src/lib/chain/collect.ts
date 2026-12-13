@@ -3,7 +3,7 @@
 // The indexer filters by scanning blocks, so a whole-chain lookup is slow (about 9 s on
 // mainnet). Splitting the chain into block ranges and reading them in parallel roughly
 // halves that, and each finished range is real progress the loading screen can show.
-import { gnolandDay, versionless, type Network } from "../gnoland";
+import { gnolandDay, USERNAME_RE, versionless, type Network } from "../gnoland";
 import { longestStreak, type AppUse, type Move, type WrappedStats } from "../stats";
 import { BlockClock, type Anchor } from "./clock";
 import { gql, retry } from "./indexer";
@@ -324,6 +324,12 @@ export async function collectStats(address: string, onProgress?: (p: Progress) =
     .slice(0, MOVES)
     .map((t) => ({ time: new Date(t.time).toISOString(), network: t.network, height: t.height, ...t.move! }));
 
+  // The username the address registered itself (its own Register call). The display name
+  // when the registry can't be asked: the testnet RPC is often overloaded. Mainnet first,
+  // like the registry lookup.
+  const regs = txs.filter((t) => t.move?.func === "Register" && t.move.arg && USERNAME_RE.test(t.move.arg));
+  const registered = (regs.filter((t) => t.network === "mainnet").at(-1) ?? regs.at(-1))?.move?.arg ?? null;
+
   // 6. The first move, with its block's exact time when the indexer has it.
   let firstMove: WrappedStats["firstMove"] = null;
   if (txs.length > 0) {
@@ -334,7 +340,7 @@ export async function collectStats(address: string, onProgress?: (p: Progress) =
 
   return {
     address,
-    name: null,
+    name: registered,
     generatedAt: new Date().toISOString(),
     firstMove,
     txCount: txs.length,

@@ -67,6 +67,22 @@ export async function connectAdena(chainId?: string): Promise<{ address: string;
   return { address, chainId: account.data?.chainId ?? chainId ?? "" };
 }
 
+/**
+ * The active account if this site is already connected to Adena, or null. Never opens a
+ * popup: GetAccount only answers sites the user approved before.
+ */
+export async function currentAccount(): Promise<{ address: string; chainId: string } | null> {
+  const adena = getAdena();
+  if (!adena) return null;
+  try {
+    const res = await adena.GetAccount();
+    const address = res.status === "success" ? res.data?.address : undefined;
+    return address ? { address, chainId: res.data?.chainId ?? "" } : null;
+  } catch {
+    return null;
+  }
+}
+
 /** A failed transaction, said plainly. */
 export function explainFailure(res: AdenaResponse<{ log?: string }>): string {
   if (res.code === ADENA.REJECTED) return "You declined it in Adena. Nothing was sent.";
