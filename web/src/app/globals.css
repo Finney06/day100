@@ -66,64 +66,16 @@ body {
    it, so text and glass over it stay crystal clear. */
 .grain {
   isolation: isolate;
-  overflow: hidden;
 }
 
 .grain::after {
   content: "";
   position: absolute;
-  inset: -128px;
+  inset: 0;
   z-index: 40;
   pointer-events: none;
   background-image: url("/noise.png");
-  background-size: 160px;
-  will-change: transform;
-  animation: grain-jump 0.8s steps(1, end) infinite;
-}
-
-/* Living film grain for a whole page: fixed behind the content (the page wrapper isolates,
-   so z-index -1 lands above its background and under everything in it). */
-.grain-live {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.grain-live::after {
-  content: "";
-  position: absolute;
-  inset: -128px;
-  background-image: url("/noise.png");
-  background-size: 160px;
-  will-change: transform;
-  animation: grain-jump 0.8s steps(1, end) infinite;
-}
-
-/* The grain moves like film noise: the speckle layer jumps to a new spot about twelve times
-   a second. Only its transform changes, in steps with no in-between frames, so the
-   compositor shifts a texture it already has and nothing is repainted. The layer overhangs
-   its box by more than the biggest jump, so an edge never shows. */
-@keyframes grain-jump {
-  0% { transform: translate3d(0, 0, 0); }
-  10% { transform: translate3d(-53px, 37px, 0); }
-  20% { transform: translate3d(71px, -29px, 0); }
-  30% { transform: translate3d(-17px, -83px, 0); }
-  40% { transform: translate3d(97px, 61px, 0); }
-  50% { transform: translate3d(-89px, 13px, 0); }
-  60% { transform: translate3d(29px, 103px, 0); }
-  70% { transform: translate3d(-61px, -47px, 0); }
-  80% { transform: translate3d(43px, -97px, 0); }
-  90% { transform: translate3d(-107px, 79px, 0); }
-  100% { transform: translate3d(0, 0, 0); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .grain::after,
-  .grain-live::after {
-    animation: none;
-  }
+  background-size: var(--grain-size);
 }
 
 .grain-fixed::after {
@@ -133,7 +85,7 @@ body {
   z-index: 60;
   pointer-events: none;
   background-image: url("/noise.png");
-  background-size: 160px;
+  background-size: var(--grain-size);
   opacity: 0.8;
 }
 
@@ -738,7 +690,7 @@ body {
     inset: 0;
     pointer-events: none;
     background-image: url("/noise.png");
-    background-size: 160px;
+    background-size: var(--grain-size);
     opacity: 0.55;
   }
   .holo-badge {
@@ -896,22 +848,27 @@ body {
 
 /* Film grain is part of the design, with no setting. As a background layer it costs
    nothing, so Lite keeps it too and only drops the grain overlays drawn over elements. */
-/* Full effects: the moving grain layers carry the texture, so backgrounds skip their still
-   copy. Lite hides the moving layers and brings the still grain back. */
+/* The grain tile (160 x 160) is drawn at about one tile pixel per screen pixel. Phones have
+   two or three screen pixels per CSS pixel, so the tile shrinks there: stretched to the
+   desktop size, its fine specks blur into soft smudges that look like dust on the screen. */
 :root {
-  --grain-layer: none 0 0 / 160px;
+  --grain-size: 160px;
+  --grain-layer: url("/noise.png") 0 0 / var(--grain-size);
 }
 
-html[data-fx="lite"] {
-  --grain-layer: url("/noise.png") 0 0 / 160px;
+@media (min-resolution: 2dppx) {
+  :root {
+    --grain-size: 96px;
+  }
 }
 
-/* Lite keeps the story's grain but still: it is part of the design, only the motion goes. */
-html[data-fx="lite"] .grain::after {
-  animation: none;
+@media (min-resolution: 3dppx) {
+  :root {
+    --grain-size: 64px;
+  }
 }
 
-html[data-fx="lite"] :is(.grain-fixed, .grain-live)::after,
+html[data-fx="lite"] .grain-fixed::after,
 html[data-fx="lite"] .holo-grain {
   display: none;
 }
