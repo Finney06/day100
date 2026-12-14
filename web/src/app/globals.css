@@ -74,7 +74,7 @@ body {
   inset: 0;
   z-index: 40;
   pointer-events: none;
-  background-image: url("/noise.png");
+  background-image: var(--grain-img);
   background-size: var(--grain-size);
 }
 
@@ -84,7 +84,7 @@ body {
   inset: 0;
   z-index: 60;
   pointer-events: none;
-  background-image: url("/noise.png");
+  background-image: var(--grain-img);
   background-size: var(--grain-size);
   opacity: 0.8;
 }
@@ -689,7 +689,7 @@ body {
     position: absolute;
     inset: 0;
     pointer-events: none;
-    background-image: url("/noise.png");
+    background-image: var(--grain-img);
     background-size: var(--grain-size);
     opacity: 0.55;
   }
@@ -848,23 +848,49 @@ body {
 
 /* Film grain is part of the design, with no setting. As a background layer it costs
    nothing, so Lite keeps it too and only drops the grain overlays drawn over elements. */
-/* The grain tile (160 x 160) is drawn at about one tile pixel per screen pixel. Phones have
-   two or three screen pixels per CSS pixel, so the tile shrinks there: stretched to the
-   desktop size, its fine specks blur into soft smudges that look like dust on the screen. */
+/* The grain tile (160 x 160) is drawn at one tile pixel per screen pixel: on dense screens it
+   shrinks, so its specks stay pin-sharp instead of blurring into smudges that look like dust.
+   Touch screens also get a lighter tile: on a phone's deep blacks the full-strength specks
+   read as static, so there the grain is felt as texture rather than seen. */
 :root {
+  --grain-img: url("/noise.png");
   --grain-size: 160px;
-  --grain-layer: url("/noise.png") 0 0 / var(--grain-size);
+  --grain-layer: var(--grain-img) 0 0 / var(--grain-size);
+}
+
+@media (min-resolution: 1.5dppx) {
+  :root {
+    --grain-size: 106px;
+  }
 }
 
 @media (min-resolution: 2dppx) {
   :root {
-    --grain-size: 96px;
+    --grain-size: 80px;
+  }
+}
+
+@media (min-resolution: 2.5dppx) {
+  :root {
+    --grain-size: 64px;
   }
 }
 
 @media (min-resolution: 3dppx) {
   :root {
-    --grain-size: 64px;
+    --grain-size: 53px;
+  }
+}
+
+@media (min-resolution: 3.5dppx) {
+  :root {
+    --grain-size: 46px;
+  }
+}
+
+@media (pointer: coarse) {
+  :root {
+    --grain-img: url("/noise-soft.png");
   }
 }
 
