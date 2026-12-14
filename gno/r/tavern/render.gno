@@ -33,7 +33,7 @@ func Render(path string) string {
 
 	n := Count()
 	b.WriteString("**" + strconv.Itoa(n) + " " + plural(n, "signature", "signatures") + "** · " +
-		strconv.Itoa(day100.TotalBadges()) + " Day 100 badges claimed\n\n")
+		strconv.Itoa(day100.TotalBadges()) + " Day 100 " + plural(day100.TotalBadges(), "badge", "badges") + " claimed\n\n")
 	b.WriteString("### [Sign the guestbook](" + signURL() + ")\n\n")
 	b.WriteString("No badge yet? [Claim one at the Day 100 realm](" + day100Home() + ") first, then come back. " +
 		"The Tavern checks your badge with one call, `day100.BadgeOf`, every time you sign.\n\n")
@@ -52,7 +52,10 @@ func Render(path string) string {
 		}
 	}
 	for _, e := range entries {
-		head := "**Badge #" + strconv.Itoa(e.Serial) + "** · " + displayName(e.Addr) + " · Day " + strconv.Itoa(day100.DayOf(e.Time))
+		head := "**Badge #" + strconv.Itoa(e.Serial) + "** · " + displayName(e.Addr) + " · " + dayLabel(day100.DayOf(e.Time))
+		if day100.IsFounding(e.Addr) {
+			head += " · Founding holder"
+		}
 		if e.Edited {
 			head += " · edited"
 		}
@@ -120,4 +123,12 @@ func plural(n int, one, many string) string {
 		return one
 	}
 	return many
+}
+
+// dayLabel names the gno.land day a message was signed on.
+func dayLabel(day int) string {
+	if day < 0 {
+		return "Before launch"
+	}
+	return "Day " + strconv.Itoa(day)
 }

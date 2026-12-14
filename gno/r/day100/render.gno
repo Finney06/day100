@@ -52,6 +52,7 @@ func renderHome() string {
 
 	n := TotalBadges()
 	b.WriteString("**" + commas(int64(n)) + " " + plural(n, "badge", "badges") + " claimed so far.**\n\n")
+	b.WriteString(foundingNote(Today(), FoundingBadges()) + "\n\n")
 	if paused {
 		b.WriteString("> Claims are paused for now.\n\n")
 	} else {
@@ -78,7 +79,7 @@ func renderHome() string {
 	if n == 0 {
 		b.WriteString("Nobody has claimed a badge yet. Be the first.\n\n")
 	} else {
-		b.WriteString("Newest first.\n\n")
+		b.WriteString("Newest first. Open a badge to see its artwork, drawn by this realm.\n\n")
 		writeClaims(&b, badges.Latest(0, wallPreview))
 		b.WriteString("\n")
 		if n > wallPreview {
@@ -88,7 +89,7 @@ func renderHome() string {
 
 	b.WriteString("## For builders\n\n")
 	b.WriteString("Check the badge from your own realm:\n\n")
-	b.WriteString("```go\nimport \"" + selfPath + "\"\n\nif day100.HasBadge(addr) {\n\t// welcome an early gno.land user\n}\n```\n\n")
+	b.WriteString("```go\nimport \"" + selfPath + "\"\n\nif day100.HasBadge(addr) {\n\t// welcome an early gno.land user\n}\nif day100.IsFounding(addr) {\n\t// they claimed on or before Day 100\n}\n```\n\n")
 	b.WriteString("The register behind this page is a reusable package: " + pkgLink(milestonePath()) + ".\n\n")
 	b.WriteString("See it in use: " + realmLink(tavernPath()) + " is a guestbook only badge holders can sign.\n\n")
 	b.WriteString("---\n\n*An independent project made for the Gnome Tavern hackathon. Not affiliated with gno.land or NewTendermint.*\n")
@@ -132,13 +133,19 @@ func renderBadge(who string) string {
 	if !found {
 		return "# No badge yet\n\n" + displayName(addr) + " hasn't claimed a Day 100 badge.\n\n[Claim yours](" + claimURL() + ") · [Back to Day 100](" + homeURL() + ")\n"
 	}
+	claimDay := DayOf(c.Time)
+	founding := isFoundingDay(claimDay)
 	var b strings.Builder
 	b.WriteString("# Day 100 badge #" + strconv.Itoa(c.Serial) + "\n\n")
-	when := "on **" + dayLabel(DayOf(c.Time)) + "**"
-	if DayOf(c.Time) < 0 {
+	b.WriteString("![Day 100 badge #" + strconv.Itoa(c.Serial) + "](" + badgeImage(c.Serial, displayName(addr), claimDay, founding) + ")\n\n")
+	when := "on **" + dayLabel(claimDay) + "**"
+	if claimDay < 0 {
 		when = "before mainnet's first day"
 	}
 	b.WriteString("**" + displayName(addr) + "** claimed it " + when + " (" + c.Time.UTC().Format("January 2, 2006") + "), at block " + commas(c.Height) + ".\n\n")
+	if founding {
+		b.WriteString("This is a **Founding badge**: it was claimed on or before Day 100. Any realm can check it with `day100.IsFounding`.\n\n")
+	}
 	if c.Note != "" {
 		b.WriteString("Voted for " + realmLink(c.Note) + " as the app that made their first 100 days.\n\n")
 	}
@@ -154,9 +161,22 @@ func writeClaims(b *strings.Builder, claims []milestone.Claim) {
 		if c.Note != "" {
 			fav = realmLink(c.Note)
 		}
+		when := dayLabel(DayOf(c.Time))
+		if isFoundingDay(DayOf(c.Time)) {
+			when += " · Founding"
+		}
 		b.WriteString("| [" + strconv.Itoa(c.Serial) + "](" + homeURL() + ":badge/" + c.Addr.String() + ") | " +
-			displayName(c.Addr) + " | " + dayLabel(DayOf(c.Time)) + " | " + fav + " |\n")
+			displayName(c.Addr) + " | " + when + " | " + fav + " |\n")
 	}
+}
+
+// foundingNote explains Founding badges and says how many exist.
+func foundingNote(today, count int) string {
+	if today <= FoundingLastDay {
+		return "Badges claimed on or before **Day 100** (December 21, 2026, UTC) are **Founding badges**: " + commas(int64(count)) + " so far. " +
+			"The chain stamps each claim with the day of its block, so nobody can backdate one."
+	}
+	return "**Founding badges** closed at the end of Day 100. There are " + commas(int64(count)) + ", and there will never be more."
 }
 
 // dayLabel names a gno.land day. Days before mainnet's first day only

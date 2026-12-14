@@ -7,9 +7,18 @@
 // first 100 days. Claims appear on a public wall and votes on a
 // leaderboard, both rendered by this realm on gno.land.
 //
-// Other realms can check the badge with HasBadge or BadgeOf, for example
-// to welcome early users. The register behind it is the reusable
-// package gno.land/p/.../milestone.
+// Badges claimed on or before Day 100 are Founding badges. The day comes
+// from the time of the block that records the claim, so nobody can
+// backdate one, and after Day 100 no new Founding badge can ever exist.
+// Each badge's page shows its artwork, which this realm draws itself from
+// its own data (see art.gno).
+//
+// Claiming is free: a claim that sends coins along is refused, so no
+// coins can get stuck in this realm by mistake.
+//
+// Other realms can check the badge with HasBadge, BadgeOf or IsFounding,
+// for example to welcome early users. The register behind it is the
+// reusable package gno.land/p/.../milestone.
 //
 // The Day 100 web app reads this realm together with public chain data
 // to build each address's story card. See the README for details.
@@ -35,6 +44,10 @@ import (
 // Day 0 is September 12, 2026, so Day 100 is December 21, 2026.
 var Launch = time.Date(2026, time.September, 12, 0, 0, 0, 0, time.UTC)
 
+// FoundingLastDay is the last gno.land day on which a claim makes a
+// Founding badge: Day 100, December 21, 2026 (UTC).
+const FoundingLastDay = 100
+
 const (
 	// maxPathLen caps the length of a voted realm path.
 	maxPathLen = 128
@@ -42,6 +55,7 @@ const (
 )
 
 var (
+	ErrCoinsSent   = errors.New("day100: claiming is free, so send no coins with it")
 	ErrPaused      = errors.New("day100: claims are paused")
 	ErrNonUserCall = errors.New("day100: claim directly from your wallet")
 	ErrBadFavorite = errors.New("day100: favorite must be a realm path, like gno.land/r/name/app")
@@ -57,6 +71,7 @@ type AppVotes struct {
 
 var (
 	badges  = milestone.New()
+	founded int      // how many badges were claimed on or before Day 100
 	votes   avl.Tree // realm path -> int
 	owner   = ownable.NewWithAddress(address("g1z98djfjxyccp6hnlhehuprqq4xwtjkrlwqnkz0"))
 	paused  bool
@@ -88,6 +103,9 @@ func Claim(cur realm, favorite string) {
 	if !caller.IsUserCall() {
 		panic(ErrNonUserCall)
 	}
+	if sentCoins() {
+		panic(ErrCoinsSent)
+	}
 	fav, err := cleanFavorite(favorite)
 	if err != nil {
 		panic(err)
@@ -98,6 +116,11 @@ func Claim(cur realm, favorite string) {
 	if err != nil {
 		panic(err)
 	}
+	claimDay := DayOf(now)
+	founding := isFoundingDay(claimDay)
+	if founding {
+		founded++
+	}
 	if fav != "" {
 		votes.Set(fav, VotesFor(fav)+1)
 	}
@@ -105,9 +128,40 @@ func Claim(cur realm, favorite string) {
 	chain.Emit("Claim",
 		"serial", strconv.Itoa(c.Serial),
 		"address", c.Addr.String(),
-		"day", strconv.Itoa(DayOf(now)),
+		"day", strconv.Itoa(claimDay),
+		"founding", strconv.FormatBool(founding),
 		"favorite", fav,
 	)
+}
+
+// IsFounding reports whether addr holds a Founding badge: one claimed on
+// or before Day 100. The day is the one of the block that recorded the
+// claim, so it can't be backdated.
+func IsFounding(addr address) bool {
+	c, found := badges.Get(addr)
+	return found && isFoundingDay(DayOf(c.Time))
+}
+
+// FoundingBadges returns how many Founding badges exist. After Day 100
+// this number never changes again.
+func FoundingBadges() int {
+	return founded
+}
+
+func isFoundingDay(d int) bool {
+	return d <= FoundingLastDay
+}
+
+// sentCoins reports whether the transaction sent coins along with the
+// call. Claiming is free, so such a claim is refused instead of leaving
+// the coins stuck in this realm.
+func sentCoins() bool {
+	for _, c := range unsafe.OriginSend() {
+		if c.Amount > 0 {
+			return true
+		}
+	}
+	return false
 }
 
 // HasBadge reports whether addr has claimed the Day 100 badge.

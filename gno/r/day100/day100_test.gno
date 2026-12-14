@@ -1,6 +1,7 @@
 package day100
 
 import (
+	"chain"
 	"strconv"
 	"strings"
 	"testing"
@@ -310,6 +311,10 @@ func TestRender(cur realm, t *testing.T) {
 
 	badge := Render("badge/" + dami.String())
 	uassert.True(t, strings.Contains(badge, "# Day 100 badge #"+strconv.Itoa(serial)), badge)
+	uassert.True(t, strings.Contains(badge, "](data:image/svg+xml;base64,"), "the badge page shows its artwork")
+	uassert.Equal(t, IsFounding(dami), strings.Contains(badge, "This is a **Founding badge**"))
+	uassert.True(t, strings.Contains(home, "Founding badge"), "the home page explains Founding badges")
+	uassert.True(t, strings.Contains(home, "day100.IsFounding(addr)"), "builders see how to check it")
 	uassert.True(t, strings.Contains(badge, "gno.land/r/demo/boards2/v1"))
 
 	uassert.True(t, strings.Contains(Render("badge/"+testutils.TestAddress("ghost").String()), "No badge yet"))
@@ -318,4 +323,73 @@ func TestRender(cur realm, t *testing.T) {
 	uassert.True(t, strings.Contains(Render("wall"), "# The Day 100 wall"))
 	uassert.True(t, strings.Contains(Render("wall?page=999"), "Page "))
 	uassert.True(t, strings.Contains(Render("nope"), "Page not found"))
+}
+
+func TestClaim_RefusesCoins(cur realm, t *testing.T) {
+	payer := testutils.TestAddress("payer")
+	testing.SetRealm(testing.NewUserRealm(payer))
+	testing.SetOriginCaller(payer)
+	testing.SetOriginSend(chain.Coins{{Denom: "ugnot", Amount: 1000}})
+	uassert.AbortsWithMessage(t, cur, ErrCoinsSent.Error(), func() {
+		Claim(cross(cur), "")
+	})
+	testing.SetOriginSend(chain.Coins{})
+	uassert.False(t, HasBadge(payer))
+}
+
+func TestFounding(cur realm, t *testing.T) {
+	early := testutils.TestAddress("early")
+	uassert.False(t, IsFounding(early), "no badge, not Founding")
+	before := FoundingBadges()
+
+	testing.SetRealm(testing.NewUserRealm(early))
+	testing.SetOriginCaller(early)
+	urequire.NotPanics(t, cur, func() {
+		Claim(cross(cur), "")
+	})
+
+	// The claim's day comes from the block time, whatever the test clock says.
+	want := isFoundingDay(Today())
+	uassert.Equal(t, want, IsFounding(early))
+	added := 0
+	if want {
+		added = 1
+	}
+	uassert.Equal(t, before+added, FoundingBadges())
+}
+
+func TestFoundingDay(t *testing.T) {
+	uassert.True(t, isFoundingDay(-1), "test chains whose clocks start before launch")
+	uassert.True(t, isFoundingDay(0))
+	uassert.True(t, isFoundingDay(100), "Day 100 itself counts")
+	uassert.False(t, isFoundingDay(101))
+	uassert.False(t, isFoundingDay(365))
+	uassert.True(t, strings.Contains(foundingNote(93, 12), "12 so far"))
+	uassert.True(t, strings.Contains(foundingNote(101, 40), "never be more"))
+}
+
+func TestBadgeArt(t *testing.T) {
+	svg := badgeSVG(7, "@ada", 93, true)
+	uassert.True(t, strings.HasPrefix(svg, `<svg xmlns="http://www.w3.org/2000/svg"`))
+	uassert.True(t, strings.HasSuffix(svg, "</svg>"))
+	uassert.True(t, strings.Contains(svg, ">#7</text>"))
+	uassert.True(t, strings.Contains(svg, ">@ada</text>"))
+	uassert.True(t, strings.Contains(svg, "Claimed on Day 93"))
+	uassert.True(t, strings.Contains(svg, "Founding badge"))
+	uassert.Equal(t, 9, strings.Count(svg, `fill="#03261c"`), "the nine day keys of the mark")
+
+	half := badgeSVG(8, "@bo", 50, false)
+	uassert.True(t, strings.Contains(half, `width="152"`), "Day 50 fills half of the 304-wide track")
+	uassert.False(t, strings.Contains(half, "Founding badge"))
+	uassert.True(t, strings.Contains(half, "Day 100 badge"))
+
+	uassert.True(t, strings.Contains(badgeSVG(9, "@x", -5, true), "Claimed before launch"))
+	uassert.True(t, strings.Contains(badgeSVG(1234, "@x", 1, true), `font-size="84"`), "long numbers get smaller")
+
+	// A name can't add markup to the drawing.
+	evil := badgeSVG(1, `<script>&"'`, 1, true)
+	uassert.False(t, strings.Contains(evil, "<script>"))
+	uassert.True(t, strings.Contains(evil, "&lt;script&gt;&amp;&quot;&apos;"))
+
+	uassert.True(t, strings.HasPrefix(badgeImage(1, "@a", 1, true), "data:image/svg+xml;base64,PHN2Zy"))
 }

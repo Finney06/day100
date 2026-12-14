@@ -10,7 +10,11 @@
 //
 // Each badge holder can leave one message, up to 280 characters, and can
 // rewrite it later. The owner can hide a message that breaks the rules;
-// hidden messages stay hidden even if rewritten.
+// hidden messages stay hidden even if rewritten. Signing is free, so a
+// signature that sends coins along is refused.
+//
+// The page marks Founding holders (badges claimed on or before Day 100)
+// with a second call, day100.IsFounding.
 package tavern
 
 import (
@@ -32,6 +36,7 @@ import (
 const MaxMessage = 280
 
 var (
+	ErrCoinsSent   = errors.New("tavern: signing is free, so send no coins with it")
 	ErrNonUserCall = errors.New("tavern: sign directly from your wallet")
 	ErrNoBadge     = errors.New("tavern: only Day 100 badge holders can sign; claim yours at the Day 100 realm first")
 	ErrEmpty       = errors.New("tavern: write a message first")
@@ -73,6 +78,9 @@ func Sign(cur realm, message string) {
 	caller := cur.Previous()
 	if !caller.IsUserCall() {
 		panic(ErrNonUserCall)
+	}
+	if sentCoins() {
+		panic(ErrCoinsSent)
 	}
 	addr := caller.Address()
 
@@ -173,4 +181,16 @@ func cleanMessage(s string) (string, error) {
 func seqKey(n int) string {
 	s := strconv.Itoa(n)
 	return strings.Repeat("0", 10-len(s)) + s
+}
+
+// sentCoins reports whether the transaction sent coins along with the
+// call. Signing is free, so such a signature is refused instead of
+// leaving the coins stuck in this realm.
+func sentCoins() bool {
+	for _, c := range unsafe.OriginSend() {
+		if c.Amount > 0 {
+			return true
+		}
+	}
+	return false
 }

@@ -1,0 +1,44 @@
+name: Gno tests
+
+# Runs every Gno test (unit tests and snapshot tests) for the three
+# packages against Gno v1.8.1, on every push and pull request.
+on:
+  push:
+    branches: [main]
+    paths: ["gno/**", ".github/workflows/gno-tests.yml"]
+  pull_request:
+    paths: ["gno/**", ".github/workflows/gno-tests.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      GNO_VERSION: v1.8.1
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Get Gno ${{ env.GNO_VERSION }}
+        run: git clone --depth 1 --branch "$GNO_VERSION" https://github.com/gnolang/gno.git "$RUNNER_TEMP/gno"
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: ${{ runner.temp }}/gno/go.mod
+          cache: false
+
+      - name: Build the gno tool
+        run: go -C "$RUNNER_TEMP/gno" build -o "$RUNNER_TEMP/bin/gno" ./gnovm/cmd/gno
+
+      - name: Run the tests
+        run: |
+          G="$RUNNER_TEMP/gno"
+          NS=$(sed -nE 's|^module = "gno.land/p/([^/]+)/milestone"|\1|p' gno/p/milestone/gnomod.toml)
+          mkdir -p "$G/examples/gno.land/p/$NS" "$G/examples/gno.land/r/$NS"
+          cp -r gno/p/milestone "$G/examples/gno.land/p/$NS/"
+          cp -r gno/r/day100 gno/r/tavern "$G/examples/gno.land/r/$NS/"
+          cd "$G/examples"
+          GNOROOT="$G" "$RUNNER_TEMP/bin/gno" test -v \
+            "./gno.land/p/$NS/milestone" "./gno.land/r/$NS/day100" "./gno.land/r/$NS/tavern"

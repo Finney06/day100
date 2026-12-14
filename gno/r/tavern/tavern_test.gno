@@ -1,6 +1,7 @@
 package tavern
 
 import (
+	"chain"
 	"strings"
 	"testing"
 
@@ -164,6 +165,21 @@ func TestRender(cur realm, t *testing.T) {
 	uassert.True(t, strings.Contains(page, `\[click me\]\(https://evil\.example\) \# big`))
 	uassert.False(t, strings.Contains(page, "[click me](https://evil.example)"))
 	uassert.True(t, strings.Contains(Render("nope"), "Page not found"))
+	// Founding holders are marked, through a second call into Day 100.
+	uassert.Equal(t, day100.IsFounding(m), strings.Contains(page, "Founding holder"))
+}
+
+func TestSign_RefusesCoins(cur realm, t *testing.T) {
+	payer := testutils.TestAddress("tavernpayer")
+	claimBadge(cur, t, payer)
+	testing.SetRealm(testing.NewUserRealm(payer))
+	testing.SetOriginCaller(payer)
+	testing.SetOriginSend(chain.Coins{{Denom: "ugnot", Amount: 1000}})
+	uassert.AbortsWithMessage(t, cur, ErrCoinsSent.Error(), func() {
+		Sign(cross(cur), "hello")
+	})
+	testing.SetOriginSend(chain.Coins{})
+	uassert.False(t, HasSigned(payer))
 }
 
 func TestEscape(t *testing.T) {

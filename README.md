@@ -1,5 +1,7 @@
 # Day 100
 
+[![Gno tests](https://github.com/Finney06/day100/actions/workflows/gno-tests.yml/badge.svg)](https://github.com/Finney06/day100/actions/workflows/gno-tests.yml)
+
 **Your first 100 days on gno.land, played back as a story and sealed with an on-chain badge.**
 
 gno.land mainnet launched on September 12, 2026. On **December 21, 2026** it
@@ -44,6 +46,14 @@ ends on a card to share and a numbered badge to claim on gno.land.
 - **A badge other apps can build on.** `HasBadge(addr)` and `BadgeOf(addr)`
   are public. The Tavern gates its guestbook on the badge with one import
   and one call.
+- **Founding badges, proven by the chain.** Every claim is stamped with the
+  gno.land day of its block. Badges claimed on or before Day 100 are
+  **Founding badges**, and any realm can check one with
+  `day100.IsFounding(addr)`. Nobody can backdate a claim, so the set closes
+  for good at the end of Day 100.
+- **Badge art drawn on-chain.** Each badge's page on gno.land shows an image
+  the realm draws itself (SVG): its number, the holder, a 100-day track
+  filled to the claim day and a Founding seal. No server, no image host.
 - **Pages on gno.land itself.** The realm's `Render` serves the countdown,
   the wall, the Top apps board and a page for every badge.
 - **Made to be shared.** Save the card as a 1080×1350 image or share it on
@@ -51,8 +61,9 @@ ends on a card to share and a numbered badge to claim on gno.land.
   Telegram, and the numbers in it are sealed, so an edited link can't fake
   them.
 - **Safe by design, and tested.** One badge per wallet, claims only from real
-  wallets, and no function that edits or deletes a badge. 34 tests cover
-  the three packages.
+  wallets, no coins taken by mistake, and no function that edits or deletes
+  a badge. 39 unit tests and 3 snapshot tests cover the three packages, and
+  run on GitHub on every push.
 - **Smooth on modest hardware.** The 3D glass design checks how well the
   device copes, and switches to a lighter mode on older laptops and phones.
 
@@ -125,6 +136,7 @@ badges, attendance lists or launch walls.
 |---|---|---|
 | `Claim(cur, favorite)` | any wallet, once | Gives the caller the next badge number and records the block, the time and the gno.land day. `favorite` is optional: a realm path or a pasted gno.land link, which adds one vote for that app |
 | `HasBadge(addr)`, `BadgeOf(addr)` | anyone, including other realms | Whether an address has a badge, its number and the day it was claimed |
+| `IsFounding(addr)`, `FoundingBadges()` | anyone, including other realms | Whether a badge was claimed on or before Day 100 (`FoundingLastDay`), and how many were |
 | `TotalBadges()`, `TopApps(n)`, `VotesFor(path)` | anyone | Wall and leaderboard data. Ties are listed alphabetically, so the order is stable |
 | `DayOf(t)`, `Today()` | anyone | The gno.land day: whole UTC days since launch, so Sep 12 is Day 0 and Dec 21 is Day 100 |
 | `SetPaused(cur, p)`, `SetSiteURL(cur, url)` | the owner only | Pause new claims; set the link to the web app shown on the realm's page |
@@ -137,7 +149,9 @@ other tools can follow along without scanning state.
 - **The home page:** a countdown to Day 100, a "Claim" link, the Top apps
   board, the newest claims and a code sample for builders.
 - **`:wall?page=N`:** every claim, 50 per page.
-- **`:badge/<address or @username>`:** one badge.
+- **`:badge/<address or @username>`:** one badge, with its artwork. The
+  realm draws the image itself (`art.gno`) and serves it as an SVG data
+  image, which gno.land pages allow.
 
 Judges and users can see it working without our web app.
 
@@ -150,7 +164,7 @@ call to gate a feature on the badge.
 
 | Function | Who can call it | What it does |
 |---|---|---|
-| `Sign(cur, message)` | any badge holder's wallet | Leaves a message of up to 280 characters. Signing again rewrites it and marks it as edited |
+| `Sign(cur, message)` | any badge holder's wallet | Leaves a message of up to 280 characters. Signing again rewrites it and marks it as edited. Founding holders are marked with `day100.IsFounding` |
 | `Hide(cur, addr, hidden)` | the owner only | Hides a message that breaks the rules, or shows it again |
 | `HasSigned`, `EntryOf`, `Count`, `Newest(skip, n)` | anyone | Read the guestbook, newest first |
 
@@ -163,6 +177,8 @@ call to gate a feature on the badge.
 | A bad vote can't leave a half-made badge | the vote is checked before anything is written | `TestClaim_BadVoteLeavesNoBadge` |
 | Votes are real realm paths, and Day 100 can't vote for itself | `cleanFavorite` turns pasted links into paths, then checks them against a strict pattern | `TestCleanFavorite` |
 | Owner powers are limited | only `SetPaused`, `SetSiteURL` and `Hide` check `ownable`. No function edits or deletes a badge, a vote or someone's message | `TestPause`, `TestSetSiteURL`, `TestHide` |
+| Claiming and signing are free, so no coins get stuck | `Claim` and `Sign` refuse a transaction that sends coins along | `TestClaim_RefusesCoins`, `TestSign_RefusesCoins` |
+| Founding status can't be faked | it comes from the block time of the claim, never from the caller | `TestFounding`, `TestFoundingDay` |
 | Only badge holders sign the tavern | `Sign` asks `day100.BadgeOf` on every call | `TestSign_NeedsBadge`, `TestSign_WithBadge` |
 | A message can't change the page around it | the tavern escapes Markdown before display; Day 100 strips backticks and caps lengths | `TestEscape`, `TestRender` |
 | Stored data can't be changed through a read | every read returns a copy | `TestLatest_ReturnsCopies` |
@@ -170,9 +186,17 @@ call to gate a feature on the badge.
 
 ### Tests
 
-There are 34 tests across the three packages: 8 for milestone, 17 for
-day100 and 9 for the tavern. The tavern tests claim real badges through the
+There are 39 unit tests across the three packages: 8 for milestone, 21 for
+day100 and 10 for the tavern. The tavern tests claim real badges through the
 real Day 100 realm, so they test the two realms working together.
+
+There are also 3 snapshot tests (`filetests/`). Each one runs a full
+scenario, such as claiming a badge and then signing the tavern, and
+compares the page gno.land would show, character for character, with the
+recorded one. If a change alters what users see, the test fails.
+
+All of them run on GitHub against Gno v1.8.1 on every push (the badge at
+the top of this page).
 
 Run them from a clone of [gnolang/gno](https://github.com/gnolang/gno), with
 this repo's `gno/` folders copied into `examples/gno.land/`:
