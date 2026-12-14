@@ -60,13 +60,10 @@ const Slide = ({ children, className = "" }: { children: ReactNode; className?: 
   <div className={`flex h-full flex-col px-[calc(var(--u)*6)] pt-[calc(var(--u)*27)] pb-[calc(var(--u)*7)] ${className}`}>{children}</div>
 );
 
-function Kicker({ children, live = false }: { children: ReactNode; live?: boolean }) {
+function Kicker({ children }: { children: ReactNode }) {
   return (
     <Reveal delay={0.1} y={10}>
-      <span className="t-kicker inline-flex items-center gap-[calc(var(--u)*2.3)]">
-        {live ? <span className="live-dot" aria-hidden /> : null}
-        {children}
-      </span>
+      <span className="t-kicker inline-block">{children}</span>
     </Reveal>
   );
 }
@@ -256,7 +253,7 @@ function TransactionsSlide({ ctx }: { ctx: StoryContext }) {
     : [{ value: fmt(active), label: plural(active, "active day") }, { value: `${s.longestStreak}`, label: "day streak" }, third];
   return (
     <Slide>
-      <Kicker live>Transactions</Kicker>
+      <Kicker>Transactions</Kicker>
       <CountUp value={s.txCount} className="t-mega mt-[calc(var(--u)*3)] -ml-[calc(var(--u)*1.5)] block" style={megaSize(s.txCount)} delay={0.25} />
       <Reveal delay={0.7}>
         <p className="t-lead mt-[calc(var(--u)*3)]">signed in your first 100 days</p>
@@ -313,7 +310,7 @@ function MovesSlide({ ctx }: { ctx: StoryContext }) {
   const moves = (s.moves ?? []).slice(0, 4);
   return (
     <Slide>
-      <Kicker live>Your moves</Kicker>
+      <Kicker>Your moves</Kicker>
       <div className="mt-[calc(var(--u)*3)] flex items-baseline gap-[calc(var(--u)*3.5)]">
         <CountUp value={s.txCount} className="t-mega" delay={0.25} duration={1} />
         <Reveal delay={0.5} y={10}>
@@ -414,7 +411,7 @@ function NetworkSlide({ ctx }: { ctx: StoryContext }) {
 
   return (
     <Slide>
-      <Kicker live>You &amp; gno.land</Kicker>
+      <Kicker>You &amp; gno.land</Kicker>
       {place ? (
         <>
           <div className="mt-[calc(var(--u)*3)] flex items-baseline">
