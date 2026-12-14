@@ -7,6 +7,8 @@ turns 100 days old. Day 100 is made for that moment. Paste any wallet address
 or @username, and its first 100 days play back as a short story. The story
 ends on a card to share and a numbered badge to claim on gno.land.
 
+<p align="center"><img src="docs/story.gif" width="270" alt="A sample builder's Day 100 story playing: transactions, packages shipped, lines of Gno, top realm, busiest hour, rank, persona and the share card"></p>
+
 | | |
 |---|---|
 | **Live app** | [first100days.vercel.app](https://first100days.vercel.app) |
