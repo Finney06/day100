@@ -11,8 +11,7 @@ ends on a card to share and a numbered badge to claim on gno.land.
 |---|---|
 | **Live app** | [first100days.vercel.app](https://first100days.vercel.app) |
 | **Realm on mainnet** | `gno.land/r/nym-finney001/day100` (going live before Dec 18) |
-| **Realm on testnet** | [onyx.testnets.gno.land/r/nym-finney001/day100](https://onyx.testnets.gno.land/r/nym-finney001/day100) (published Dec 13, waiting for the network's package approval) |
-| **Demo video** | _link_ |
+| **Realm on testnet** | [onyx.testnets.gno.land/r/nym-finney001/day100](https://onyx.testnets.gno.land/r/nym-finney001/day100) (live: all 3 packages published and approved) |
 
 ![The Day 100 start page](docs/hero.jpg)
 
