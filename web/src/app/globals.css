@@ -66,16 +66,64 @@ body {
    it, so text and glass over it stay crystal clear. */
 .grain {
   isolation: isolate;
+  overflow: hidden;
 }
 
 .grain::after {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: -128px;
   z-index: 40;
   pointer-events: none;
   background-image: url("/noise.png");
   background-size: 160px;
+  will-change: transform;
+  animation: grain-jump 0.8s steps(1, end) infinite;
+}
+
+/* Living film grain for a whole page: fixed behind the content (the page wrapper isolates,
+   so z-index -1 lands above its background and under everything in it). */
+.grain-live {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.grain-live::after {
+  content: "";
+  position: absolute;
+  inset: -128px;
+  background-image: url("/noise.png");
+  background-size: 160px;
+  will-change: transform;
+  animation: grain-jump 0.8s steps(1, end) infinite;
+}
+
+/* The grain moves like film noise: the speckle layer jumps to a new spot about twelve times
+   a second. Only its transform changes, in steps with no in-between frames, so the
+   compositor shifts a texture it already has and nothing is repainted. The layer overhangs
+   its box by more than the biggest jump, so an edge never shows. */
+@keyframes grain-jump {
+  0% { transform: translate3d(0, 0, 0); }
+  10% { transform: translate3d(-53px, 37px, 0); }
+  20% { transform: translate3d(71px, -29px, 0); }
+  30% { transform: translate3d(-17px, -83px, 0); }
+  40% { transform: translate3d(97px, 61px, 0); }
+  50% { transform: translate3d(-89px, 13px, 0); }
+  60% { transform: translate3d(29px, 103px, 0); }
+  70% { transform: translate3d(-61px, -47px, 0); }
+  80% { transform: translate3d(43px, -97px, 0); }
+  90% { transform: translate3d(-107px, 79px, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grain::after,
+  .grain-live::after {
+    animation: none;
+  }
 }
 
 .grain-fixed::after {
@@ -281,6 +329,77 @@ body {
   .key-future {
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
     opacity: 0.55;
+  }
+
+  /* A day the whole network was busy and this address wasn't there yet: faint violet,
+     brighter on busier days, so a newcomer's grid shows the chain they joined. */
+  .key-ghost {
+    background: linear-gradient(
+      160deg,
+      rgb(196 182 255 / calc(0.05 + 0.5 * var(--g))),
+      rgb(122 98 246 / calc(0.02 + 0.32 * var(--g)))
+    );
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.12),
+      inset 0 0 0 1px rgb(179 166 255 / calc(0.04 + 0.2 * var(--g))),
+      0 0 calc(6px * var(--g)) rgb(150 130 255 / calc(0.25 * var(--g)));
+  }
+
+  /* A tag pinned to one key with a short stem: a newcomer's first day. */
+  .grid-pin {
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    z-index: 3;
+    width: 1.5px;
+    height: calc(var(--u) * 2.4);
+    translate: -50% 0;
+    background: linear-gradient(#e8fff7, rgb(232 255 247 / 0.25));
+    pointer-events: none;
+  }
+
+  .grid-pin[data-side="below"] {
+    top: 100%;
+    bottom: auto;
+    background: linear-gradient(rgb(232 255 247 / 0.25), #e8fff7);
+  }
+
+  .grid-tag {
+    position: absolute;
+    bottom: calc(100% + var(--u) * 2.4);
+    z-index: 3;
+    padding: calc(var(--u) * 1.15) calc(var(--u) * 2.2);
+    border-radius: 999px;
+    background: linear-gradient(180deg, #f4fffb, #a6f6dc);
+    color: #04261c;
+    font-size: calc(var(--u) * 2.5);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    box-shadow:
+      inset 0 1px 0 #ffffff,
+      0 calc(var(--u) * 0.8) calc(var(--u) * 2.6) rgb(0 0 0 / 0.35),
+      0 0 calc(var(--u) * 3) rgb(108 246 206 / 0.35);
+    pointer-events: none;
+  }
+
+  .grid-tag[data-side="below"] {
+    top: calc(100% + var(--u) * 2.4);
+    bottom: auto;
+  }
+
+  .grid-tag[data-align="center"] {
+    left: 50%;
+    translate: -50% 0;
+  }
+
+  .grid-tag[data-align="start"] {
+    left: 0;
+  }
+
+  .grid-tag[data-align="end"] {
+    right: 0;
   }
 
   .key-on {
@@ -772,11 +891,17 @@ body {
 
 /* Film grain is part of the design, with no setting. As a background layer it costs
    nothing, so Lite keeps it too and only drops the grain overlays drawn over elements. */
+/* Full effects: the moving grain layers carry the texture, so backgrounds skip their still
+   copy. Lite hides the moving layers and brings the still grain back. */
 :root {
+  --grain-layer: none 0 0 / 160px;
+}
+
+html[data-fx="lite"] {
   --grain-layer: url("/noise.png") 0 0 / 160px;
 }
 
-html[data-fx="lite"] :is(.grain, .grain-fixed)::after,
+html[data-fx="lite"] :is(.grain, .grain-fixed, .grain-live)::after,
 html[data-fx="lite"] .holo-grain {
   display: none;
 }
@@ -845,5 +970,12 @@ html[data-fx="lite"] .cell-pop {
 @media (prefers-reduced-motion: reduce) {
   .key-flash::after {
     animation: none;
+  }
+}
+
+@keyframes tag-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--u) * 1.2)) scale(0.9);
   }
 }

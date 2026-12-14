@@ -51,7 +51,8 @@ export default function Home() {
   const net = networkSummary();
 
   return (
-    <div className="relative overflow-x-clip" style={{ background: `var(--grain-layer), ${PAGE_BG}, #02070a` }}>
+    <div className="relative isolate overflow-x-clip" style={{ background: `var(--grain-layer), ${PAGE_BG}, #02070a` }}>
+      <div aria-hidden className="grain-live" />
       <header data-offscreen-pause className="relative z-10 mx-auto flex h-[72px] max-w-7xl items-center justify-between px-6 sm:h-[84px] sm:px-10">
         <Link href="/" aria-label="Day 100 home" className="whitespace-nowrap">
           <Wordmark className="text-[22px] sm:text-[24px]" />

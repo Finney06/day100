@@ -10,6 +10,12 @@ const HAND = 62; // length of the hand
 const TAIL = 13; // the short counterweight behind the hub
 const TRAIL = 70; // radius of the light trail, just past the hand's tip
 
+/** The outline of the face (centred at C) joined with the case side (6 lower), drawn as one
+ *  shape just outside the white rim. */
+const EDGE = FACE + 3.6;
+const EX = Math.sqrt(EDGE * EDGE - 9);
+const OUTLINE = `M${(C - EX).toFixed(2)} ${C + 3}A${EDGE} ${EDGE} 0 1 1 ${(C + EX).toFixed(2)} ${C + 3}A${EDGE} ${EDGE} 0 1 1 ${(C - EX).toFixed(2)} ${C + 3}Z`;
+
 /** The point `deg` degrees clockwise from 12 o'clock, `r` from the centre. */
 function pt(deg: number, r: number) {
   const a = (deg * Math.PI) / 180;
@@ -102,14 +108,14 @@ export function HourClock({ peak, className = "" }: { peak: number | null; class
           <stop offset="100%" stopColor="#6cf6ce" stopOpacity="0" />
         </radialGradient>
         <linearGradient id={`side-${id}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.12" />
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.22" />
           <stop offset="55%" stopColor="#ffffff" stopOpacity="0.08" />
-          <stop offset="100%" stopColor="#ffffff" stopOpacity="0.06" />
+          <stop offset="100%" stopColor="#ffffff" stopOpacity="0.14" />
         </linearGradient>
         <linearGradient id={`bezel-${id}`} x1="0.2" y1="0" x2="0.8" y2="1">
-          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.32" />
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.7" />
           <stop offset="40%" stopColor="#ffffff" stopOpacity="0.16" />
-          <stop offset="100%" stopColor="#ffffff" stopOpacity="0.18" />
+          <stop offset="100%" stopColor="#ffffff" stopOpacity="0.45" />
         </linearGradient>
         <radialGradient id={`well-${id}`} cx="50%" cy="42%" r="60%">
           <stop offset="70%" stopColor="#000000" stopOpacity="0" />
@@ -141,12 +147,16 @@ export function HourClock({ peak, className = "" }: { peak: number | null; class
       <ellipse cx={C} cy={C + 16} rx={92} ry={84} fill={`url(#shadow-${id})`} />
       <circle cx={C} cy={C} r={100} fill={`url(#halo-${id})`} />
       <circle cx={C} cy={C + 6} r={FACE + 2} fill={`url(#side-${id})`} />
-      <circle cx={C} cy={C} r={FACE + 3.2} fill="none" stroke="#020807" strokeOpacity={0.9} strokeWidth={2} />
-      <circle cx={C} cy={C} r={FACE + 2} fill="#0b1a18" fillOpacity={0.55} stroke={`url(#rim-${id})`} strokeWidth={1.2} />
+      {/* A dark 2px contour around the whole watch, face and case side together, so the
+          glass reads as a solid object with a real edge, like a lens outlined by refraction. */}
+      <path d={OUTLINE} fill="none" stroke="#020807" strokeOpacity={0.85} strokeWidth={2} strokeLinejoin="round" />
+      <circle cx={C} cy={C} r={FACE + 2} fill="#ffffff" fillOpacity={0.04} stroke="#ffffff" strokeOpacity={0.85} strokeWidth={1.6} />
       <circle cx={C} cy={C} r={FACE - 2.5} fill="none" stroke={`url(#bezel-${id})`} strokeWidth={6} />
-      <circle cx={C} cy={C} r={FACE - 6} fill="#071311" fillOpacity={0.5} />
+      <circle cx={C} cy={C} r={FACE - 6} fill="#ffffff" fillOpacity={0.035} />
       <circle cx={C} cy={C} r={FACE - 6} fill={`url(#face-${id})`} />
       <circle cx={C} cy={C} r={FACE - 6} fill={`url(#well-${id})`} stroke="#ffffff" strokeOpacity={0.12} strokeWidth={1} />
+      {/* A fine dark seam where the bezel meets the face, so the bezel sits raised */}
+      <circle cx={C} cy={C} r={FACE - 5.5} fill="none" stroke="#020807" strokeOpacity={0.4} strokeWidth={1} />
       <path d={arc(-64, -20, FACE - 1)} fill="none" stroke="#ffffff" strokeOpacity={0.55} strokeWidth={1.4} strokeLinecap="round" />
 
       {/* A glow on the glass that follows the hand */}
