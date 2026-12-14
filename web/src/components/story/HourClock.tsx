@@ -5,36 +5,42 @@ import { useEffect, useId, useRef } from "react";
 import { hourLabel } from "@/lib/story";
 
 const C = 100; // centre of the face
-const FACE = 88; // radius of the glass face
+const RIM_IN = 82; // the rim's inner edge, where it holds the glass
+const RIM_OUT = 91; // the rim's outer edge
+const RIM_MID = (RIM_IN + RIM_OUT) / 2; // the crest of the rim
+const FACE = RIM_IN; // the clear glass face sits inside the rim
+const SIDE = 5; // how much of the rim's side wall shows below it
 const HAND = 62; // length of the hand
 const TAIL = 13; // the short counterweight behind the hub
 const TRAIL = 70; // radius of the light trail, just past the hand's tip
 
-/** The outline of the face (centred at C) joined with the case side (6 lower), drawn as one
- *  shape just outside the white rim. */
-const EDGE = FACE + 3.6;
-const EX = Math.sqrt(EDGE * EDGE - 9);
-const OUTLINE = `M${(C - EX).toFixed(2)} ${C + 3}A${EDGE} ${EDGE} 0 1 1 ${(C + EX).toFixed(2)} ${C + 3}A${EDGE} ${EDGE} 0 1 1 ${(C - EX).toFixed(2)} ${C + 3}Z`;
-
-/** The point `deg` degrees clockwise from 12 o'clock, `r` from the centre. */
-function pt(deg: number, r: number) {
+/** The point `deg` degrees clockwise from 12 o'clock, `r` from a centre at (C, cy). */
+function pt(deg: number, r: number, cy = C) {
   const a = (deg * Math.PI) / 180;
-  return { x: C + Math.sin(a) * r, y: C - Math.cos(a) * r };
+  return { x: C + Math.sin(a) * r, y: cy - Math.cos(a) * r };
 }
 
 /** A clockwise arc from `a0` to `a1` degrees at radius `r`; draws nothing when it has no length. */
-function arc(a0: number, a1: number, r: number) {
+function arc(a0: number, a1: number, r: number, cy = C) {
   if (a1 - a0 < 0.5) return "M0 0";
-  const p0 = pt(a0, r);
-  const p1 = pt(a1, r);
+  const p0 = pt(a0, r, cy);
+  const p1 = pt(a1, r, cy);
   const large = a1 - a0 > 180 ? 1 : 0;
   return `M${p0.x.toFixed(2)} ${p0.y.toFixed(2)}A${r} ${r} 0 ${large} 1 ${p1.x.toFixed(2)} ${p1.y.toFixed(2)}`;
 }
 
+/** A full circle as a path, for combining shapes. */
+const ring = (cy: number, r: number) => `M${C - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
+
+/** The rim's side wall: the same circle a few units lower, minus the rim itself, so only the
+ *  band below the rim shows (the sliver left at the top sits under the rim). */
+const WALL = ring(C + SIDE, RIM_OUT) + ring(C, RIM_OUT);
+
 /**
  * The busiest hour on a simple glass watch face. One hand sweeps from 12 to the hour and
- * leaves a soft trail of light behind it. The big words above the clock already say AM or
- * PM, so the face stays clean: hour marks, one hand, nothing else.
+ * leaves a soft trail of light behind it. The face is clear glass held by a rounded rim lit
+ * from the upper left, so the rim reads as a solid ring with depth. The big words above the
+ * clock already say AM or PM, so the face stays clean: hour marks, one hand, nothing else.
  */
 export function HourClock({ peak, className = "" }: { peak: number | null; className?: string }) {
   const reduce = useReducedMotion();
@@ -98,24 +104,28 @@ export function HourClock({ peak, className = "" }: { peak: number | null; class
           <stop offset="55%" stopColor="#ffffff" stopOpacity="0.03" />
           <stop offset="100%" stopColor="#ffffff" stopOpacity="0.02" />
         </radialGradient>
-        <linearGradient id={`rim-${id}`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.8" />
-          <stop offset="45%" stopColor="#ffffff" stopOpacity="0.08" />
-          <stop offset="100%" stopColor="#aaffe4" stopOpacity="0.55" />
-        </linearGradient>
         <radialGradient id={`light-${id}`}>
           <stop offset="0%" stopColor="#6cf6ce" stopOpacity="0.08" />
           <stop offset="100%" stopColor="#6cf6ce" stopOpacity="0" />
         </radialGradient>
-        <linearGradient id={`side-${id}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.22" />
-          <stop offset="55%" stopColor="#ffffff" stopOpacity="0.08" />
-          <stop offset="100%" stopColor="#ffffff" stopOpacity="0.14" />
+        {/* The rim is a rounded ring lit from the upper left. Its outer slope faces the light
+            on the upper left and turns away on the lower right; its inner slope does the
+            opposite. Two bands with opposite shading make the ring look round. */}
+        <linearGradient id={`rimOut-${id}`} x1="0.15" y1="0.05" x2="0.85" y2="0.95">
+          <stop offset="0%" stopColor="#f6fffc" />
+          <stop offset="30%" stopColor="#d3e2de" />
+          <stop offset="62%" stopColor="#748a85" />
+          <stop offset="100%" stopColor="#1a2321" />
         </linearGradient>
-        <linearGradient id={`bezel-${id}`} x1="0.2" y1="0" x2="0.8" y2="1">
-          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.7" />
-          <stop offset="40%" stopColor="#ffffff" stopOpacity="0.16" />
-          <stop offset="100%" stopColor="#ffffff" stopOpacity="0.45" />
+        <linearGradient id={`rimIn-${id}`} x1="0.15" y1="0.05" x2="0.85" y2="0.95">
+          <stop offset="0%" stopColor="#182120" />
+          <stop offset="38%" stopColor="#556965" />
+          <stop offset="72%" stopColor="#bfd2cd" />
+          <stop offset="100%" stopColor="#f2fdf9" />
+        </linearGradient>
+        <linearGradient id={`wall-${id}`} gradientUnits="userSpaceOnUse" x1="0" y1={C + 40} x2="0" y2={C + SIDE + RIM_OUT}>
+          <stop offset="0%" stopColor="#4b5c58" />
+          <stop offset="100%" stopColor="#101817" />
         </linearGradient>
         <radialGradient id={`well-${id}`} cx="50%" cy="42%" r="60%">
           <stop offset="70%" stopColor="#000000" stopOpacity="0" />
@@ -142,22 +152,28 @@ export function HourClock({ peak, className = "" }: { peak: number | null; class
         </filter>
       </defs>
 
-      {/* A 3D glass watch: its shadow, the thick side of its case, a lit bezel, and the face
-          set into it, darker at the edges like a shallow well. */}
-      <ellipse cx={C} cy={C + 16} rx={92} ry={84} fill={`url(#shadow-${id})`} />
+      {/* The watch's shadow on the slide, and a faint mint halo */}
+      <ellipse cx={C} cy={C + 18} rx={94} ry={84} fill={`url(#shadow-${id})`} />
       <circle cx={C} cy={C} r={100} fill={`url(#halo-${id})`} />
-      <circle cx={C} cy={C + 6} r={FACE + 2} fill={`url(#side-${id})`} />
-      {/* A dark 2px contour around the whole watch, face and case side together, so the
-          glass reads as a solid object with a real edge, like a lens outlined by refraction. */}
-      <path d={OUTLINE} fill="none" stroke="#020807" strokeOpacity={0.85} strokeWidth={2} strokeLinejoin="round" />
-      <circle cx={C} cy={C} r={FACE + 2} fill="#ffffff" fillOpacity={0.04} stroke="#ffffff" strokeOpacity={0.85} strokeWidth={1.6} />
-      <circle cx={C} cy={C} r={FACE - 2.5} fill="none" stroke={`url(#bezel-${id})`} strokeWidth={6} />
-      <circle cx={C} cy={C} r={FACE - 6} fill="#ffffff" fillOpacity={0.035} />
-      <circle cx={C} cy={C} r={FACE - 6} fill={`url(#face-${id})`} />
-      <circle cx={C} cy={C} r={FACE - 6} fill={`url(#well-${id})`} stroke="#ffffff" strokeOpacity={0.12} strokeWidth={1} />
-      {/* A fine dark seam where the bezel meets the face, so the bezel sits raised */}
-      <circle cx={C} cy={C} r={FACE - 5.5} fill="none" stroke="#020807" strokeOpacity={0.4} strokeWidth={1} />
-      <path d={arc(-64, -20, FACE - 1)} fill="none" stroke="#ffffff" strokeOpacity={0.55} strokeWidth={1.4} strokeLinecap="round" />
+
+      {/* The clear glass face */}
+      <circle cx={C} cy={C} r={FACE} fill="#ffffff" fillOpacity={0.035} />
+      <circle cx={C} cy={C} r={FACE} fill={`url(#face-${id})`} />
+      <circle cx={C} cy={C} r={FACE} fill={`url(#well-${id})`} />
+
+      {/* The rim's shadow on the glass: light comes from the upper left, so it falls just
+          inside the rim on that side and hides under the rim on the other. */}
+      <circle cx={C + 1.2} cy={C + 2.4} r={RIM_IN} fill="none" stroke="#000000" strokeOpacity={0.45} strokeWidth={3} filter={`url(#soft-${id})`} />
+
+      {/* The rim: its side wall underneath, then its two rounded slopes, a glossy highlight
+          along the crest and a soft reflection on the inner slope. */}
+      <path d={WALL} fill={`url(#wall-${id})`} fillRule="evenodd" />
+      <path d={arc(105, 255, RIM_OUT - 0.4, C + SIDE)} fill="none" stroke="#ffffff" strokeOpacity={0.16} strokeWidth={0.8} />
+      <circle cx={C} cy={C} r={(RIM_MID + RIM_OUT) / 2} fill="none" stroke={`url(#rimOut-${id})`} strokeWidth={RIM_OUT - RIM_MID} />
+      <circle cx={C} cy={C} r={(RIM_IN + RIM_MID) / 2} fill="none" stroke={`url(#rimIn-${id})`} strokeWidth={RIM_MID - RIM_IN} />
+      <circle cx={C} cy={C} r={RIM_OUT - 0.4} fill="none" stroke="#ffffff" strokeOpacity={0.14} strokeWidth={0.8} />
+      <path d={arc(-62, -16, RIM_MID + 1.6)} fill="none" stroke="#ffffff" strokeOpacity={0.95} strokeWidth={1.4} strokeLinecap="round" />
+      <path d={arc(112, 158, RIM_IN + 2)} fill="none" stroke="#ffffff" strokeOpacity={0.45} strokeWidth={1.1} strokeLinecap="round" />
 
       {/* A glow on the glass that follows the hand */}
       <circle ref={light} cx={glow0.x} cy={glow0.y} r={46} fill={`url(#light-${id})`} />
@@ -165,8 +181,8 @@ export function HourClock({ peak, className = "" }: { peak: number | null; class
       {/* Hour marks: 12, 3, 6 and 9 longer, 12 the brightest */}
       {Array.from({ length: 12 }, (_, n) => {
         const major = n % 3 === 0;
-        const a = pt(n * 30, major ? 74 : 77);
-        const b = pt(n * 30, 82);
+        const a = pt(n * 30, major ? 72 : 75.5);
+        const b = pt(n * 30, 79);
         return (
           <line
             key={n}
@@ -217,8 +233,8 @@ export function HourClock({ peak, className = "" }: { peak: number | null; class
       <circle cx={C} cy={C} r={2.8} fill="#ffffff" />
       <circle cx={C - 1.6} cy={C - 2} r={1.4} fill="#ffffff" fillOpacity={0.7} />
 
-      {/* The glass dome over everything: a soft sheen from the upper left */}
-      <circle cx={C} cy={C} r={FACE - 6} fill={`url(#dome-${id})`} pointerEvents="none" />
+      {/* The glass dome over the face: a soft sheen from the upper left */}
+      <circle cx={C} cy={C} r={FACE} fill={`url(#dome-${id})`} pointerEvents="none" />
     </svg>
   );
 }

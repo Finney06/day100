@@ -901,7 +901,12 @@ html[data-fx="lite"] {
   --grain-layer: url("/noise.png") 0 0 / 160px;
 }
 
-html[data-fx="lite"] :is(.grain, .grain-fixed, .grain-live)::after,
+/* Lite keeps the story's grain but still: it is part of the design, only the motion goes. */
+html[data-fx="lite"] .grain::after {
+  animation: none;
+}
+
+html[data-fx="lite"] :is(.grain-fixed, .grain-live)::after,
 html[data-fx="lite"] .holo-grain {
   display: none;
 }
