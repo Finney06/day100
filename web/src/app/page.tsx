@@ -187,7 +187,7 @@ export default function Home() {
             <div className="max-w-3xl">
               <p className="kicker">Built on gno.land</p>
               <p className="mt-3 leading-relaxed text-mist/70">
-                The badge lives in three open-source Gno packages, tested with 34 tests:{" "}
+                The badge lives in three open-source Gno packages, tested with 42 tests:{" "}
                 <span className="text-mist">milestone</span>, a reusable badge list any app can use;{" "}
                 <span className="text-mist">day100</span>, which gives out the badges and keeps the public wall and the top
                 apps board; and <span className="text-mist">tavern</span>, a guestbook only badge holders can sign.

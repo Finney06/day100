@@ -438,6 +438,8 @@ body {
     margin-bottom: -0.18em;
     padding-inline: 0.08em;
     margin-inline: -0.08em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
   }
 
   .t-mega {
