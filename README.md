@@ -51,9 +51,12 @@ ends on a card to share and a numbered badge to claim on gno.land.
   **Founding badges**, and any realm can check one with
   `day100.IsFounding(addr)`. Nobody can backdate a claim, so the set closes
   for good at the end of Day 100.
-- **Badge art drawn on-chain.** Each badge's page on gno.land shows an image
-  the realm draws itself (SVG): its number, the holder, a 100-day track
-  filled to the claim day and a Founding seal. No server, no image host.
+- **Badge art drawn on-chain (3D SVG).** Each badge's page on gno.land
+  renders a 3D isometric SVG drawn directly by the realm from its own state:
+  a chamfered titanium slab with a 10×10 isometric Day-100 board (your exact
+  claim day extruded as a glowing crystal monolith), 3D extruded serial
+  number, 100-day backlit track and Founding seal. Zero IPFS, zero image
+  servers.
 - **Pages on gno.land itself.** The realm's `Render` serves the countdown,
   the wall, the Top apps board and a page for every badge.
 - **Made to be shared.** Save the card as a 1080×1350 image or share it on
@@ -149,9 +152,11 @@ other tools can follow along without scanning state.
 - **The home page:** a countdown to Day 100, a "Claim" link, the Top apps
   board, the newest claims and a code sample for builders.
 - **`:wall?page=N`:** every claim, 50 per page.
-- **`:badge/<address or @username>`:** one badge, with its artwork. The
-  realm draws the image itself (`art.gno`) and serves it as an SVG data
-  image, which gno.land pages allow.
+- **`:badge/<address or @username>`:** one badge, with its 3D isometric SVG
+  artwork. The realm draws the image itself (`art.gno`) and serves it as an
+  SVG data image, which gno.land pages allow.
+
+![100% on-chain 3D SVG badge art drawn by r/nym-finney001/day100](docs/badge.jpg)
 
 Judges and users can see it working without our web app.
 
