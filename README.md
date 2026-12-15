@@ -42,7 +42,7 @@ ends on a card to share and a numbered badge to claim on gno.land.
   transaction.
 - **Real data from both networks.** Every story is read from gno.land's
   public indexer, on mainnet and on the Onyx testnet. Each address is ranked
-  against all 5,636 mainnet addresses (snapshot from Day 92).
+  against all 5,685 mainnet addresses (snapshot from Day 93).
 - **A badge other apps can build on.** `HasBadge(addr)` and `BadgeOf(addr)`
   are public. The Tavern gates its guestbook on the badge with one import
   and one call.
@@ -230,7 +230,7 @@ gno test ./gno.land/p/nym-finney001/milestone ./gno.land/r/nym-finney001/day100 
    - the longest streak.
 4. **Place the address among everyone on mainnet.** A snapshot of the
    whole network (see below) gives its arrival rank ("address #212 of
-   5,636") and the share of addresses it out-transacted.
+   5,685") and the share of addresses it out-transacted.
 5. **Pick a persona** with fixed rules, so anyone can check why they got
    theirs:
 

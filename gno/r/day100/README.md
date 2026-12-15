@@ -6,6 +6,13 @@ December 21, 2026. This realm marks the moment.
 - **Claim a badge.** Anyone can claim one free Day 100 badge from their
   wallet. Each badge gets a serial number and keeps the block and the day it
   was claimed on.
+- **Founding badges (Day ≤ 100).** Badges claimed on or before Day 100
+  (December 21, 2026 UTC) carry an unforgeable Founding status derived from
+  block time, checkable by any realm via `day100.IsFounding(addr)`.
+- **On-chain 3D SVG artwork.** Every `:badge/<addr>` page renders its own
+  3D isometric SVG directly from realm state (`art.gno`) — a 10×10 Day-100
+  board with the holder's claim day extruded as a crystal monolith. Zero
+  IPFS, zero external image hosts.
 - **Vote for an app.** When you claim, you can name the app that made your
   first 100 days. Votes build the "Top apps of the first 100 days" board.
 - **The wall.** Every claim is listed on the realm's page, newest first.
@@ -31,6 +38,8 @@ It's free apart from the network fee.
 |---|---|
 | `HasBadge(addr)` | whether the address has a badge |
 | `BadgeOf(addr)` | its serial number and the day it was claimed on |
+| `IsFounding(addr)` | whether the address holds a Founding badge (claimed on or before Day 100) |
+| `FoundingBadges()` | how many Founding badges exist |
 | `TotalBadges()` | how many badges have been claimed |
 | `TopApps(n)` | the n most-voted apps, ties in alphabetical order |
 | `VotesFor(path)` | the votes for one app |
@@ -56,6 +65,9 @@ The register behind the badges is a separate, reusable package:
 
 - One badge per address, claimed directly from a wallet. Calls made through
   other realms are refused, so a contract can't mint badges in bulk.
+- Claiming is free: calls that send coins along are refused (`ErrCoinsSent`)
+  so no funds can get stuck in the realm.
+- Founding status comes from block time (`time.Now()`), never caller input.
 - A vote must be a realm path (`gno.land/r/...`), and Day 100 can't vote for
   itself.
 - The owner can pause claims and set the link to the web app, and nothing
