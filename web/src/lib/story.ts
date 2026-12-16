@@ -132,16 +132,17 @@ export function personaReason(p: Persona, s: WrappedStats, peak: number | null):
   }
 }
 
-/** The post text for "Share on X". */
+/** The post text for "Share on X". Uses @_gnoland instead of "gno.land" so X
+ * doesn't auto-link gno.land first and hijack our personalized Share Card OG preview. */
 export function shareText(s: WrappedStats, p: Persona, today: number): string {
   if (s.txCount < 3) {
     const when = today < 100 ? "turns 100 days old on Dec 21" : "just turned 100 days old";
-    return `gno.land ${when}, and my story there is just starting. See your first 100 days:`;
+    return `Gno (@_gnoland) ${when}, and my story there is just starting. See your first 100 days:`;
   }
   const bits = [`${fmt(s.txCount)} transactions`];
   if (s.packages.length) bits.push(`${s.packages.length} ${plural(s.packages.length, "package")} shipped`);
   if (s.linesOfGno) bits.push(`${fmt(s.linesOfGno)} lines of Gno`);
   else if (s.appsUsed) bits.push(`${s.appsUsed} realms explored`);
   const list = bits.length > 1 ? `${bits.slice(0, -1).join(", ")} and ${bits[bits.length - 1]}` : bits[0];
-  return `My first 100 days on gno.land: ${list}. I'm ${p.name}. Find yours:`;
+  return `My first 100 days on @_gnoland: ${list}. I'm ${p.name}. Find yours:`;
 }
