@@ -289,6 +289,37 @@ packages in order with Adena, and each one is signed in your wallet. To
 publish under another namespace, run `node gno/set-namespace.mjs <name>`
 first, then run the tests again.
 
+## Credits
+
+Day 100 is built on other people's open work.
+
+**Gno packages** from the gno.land examples in [gnolang/gno](https://github.com/gnolang/gno):
+
+- `gno.land/p/nt/avl/v0`: the sorted trees behind the badge register, the votes and the guestbook
+- `gno.land/p/nt/ownable/v0`: the owner checks for pausing claims and hiding messages
+- `gno.land/p/moul/realmpath/v0` and `gno.land/p/moul/txlink/v0`, by moul: page routes, and the Claim and Sign links
+- `gno.land/p/nt/testutils/v0`, `gno.land/p/nt/uassert/v0` and `gno.land/p/nt/urequire/v0`: test helpers
+- `gno.land/r/sys/users`: the username registry
+
+**Web app libraries:**
+
+- [Next.js](https://nextjs.org) and [React](https://react.dev) (MIT)
+- [three.js](https://threejs.org) (MIT): the 3D glass scenes
+- [Motion](https://motion.dev) (MIT): animations
+- [html-to-image](https://github.com/bubkoo/html-to-image) (MIT): saving the share card as an image
+- [sharp](https://sharp.pixelplumbing.com) (Apache-2.0): the link preview images
+- [Vercel Web Analytics](https://vercel.com/docs/analytics) (MIT)
+
+**Fonts:** Funnel Display, Funnel Sans, Geist Mono and Doto, from Google
+Fonts, under the SIL Open Font License 1.1. The copies in `web/assets/fonts/`
+come with their license files.
+
+**Services:** gno.land's public RPC and indexer for chain data, and the
+[Adena](https://adena.app) wallet for signing.
+
+**Video music:** from [Pixabay](https://pixabay.com), under the Pixabay
+Content License.
+
 ---
 
 *An independent project made for the Gnome Tavern hackathon. Not affiliated
