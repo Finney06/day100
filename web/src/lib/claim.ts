@@ -5,11 +5,11 @@ import type { WrappedStats } from "./stats";
 
 /**
  * Where the Day 100 realm lives. Set NEXT_PUBLIC_DAY100_REALM and NEXT_PUBLIC_DAY100_NETWORK
- * when deploying the site; the defaults point at the testnet build.
+ * when deploying the site; defaults to gno.land mainnet (gnoland-1).
  */
 export const REALM: { path: string; network: Network } = {
   path: process.env.NEXT_PUBLIC_DAY100_REALM ?? "gno.land/r/nym-finney001/day100",
-  network: process.env.NEXT_PUBLIC_DAY100_NETWORK === "mainnet" ? "mainnet" : "onyx",
+  network: process.env.NEXT_PUBLIC_DAY100_NETWORK === "onyx" ? "onyx" : "mainnet",
 };
 
 /** The realm's page on gnoweb, where the wall and the board live. */
