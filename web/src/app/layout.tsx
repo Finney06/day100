@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import { Doto, Funnel_Display, Funnel_Sans, Geist_Mono } from "next/font/google";
 import { FxProbe } from "@/components/FxProbe";
 import { DISPLAY_BOOT } from "@/lib/display";
@@ -82,6 +83,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-dvh bg-void text-mist antialiased">
         {children}
         <FxProbe />
+        <Analytics />
       </body>
     </html>
   );
