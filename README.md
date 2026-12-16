@@ -15,8 +15,10 @@ ends on a card to share and a numbered badge to claim on gno.land.
 |---|---|
 | **Live app** | [first100days.vercel.app](https://first100days.vercel.app) |
 | **Demo video (90s)** | [Watch on YouTube](https://www.youtube.com/watch?v=g65Rq2Dfxh0) |
-| **Realm on mainnet** | [gno.land/r/nym-finney001/day100](https://gno.land/r/nym-finney001/day100) (live: all 3 packages deployed & approved, Founding badge #1 & [Tavern](https://gno.land/r/nym-finney001/tavern) live) |
-| **Realm on testnet** | [onyx.testnets.gno.land/r/nym-finney001/day100](https://onyx.testnets.gno.land/r/nym-finney001/day100) (live: all 3 packages published and approved) |
+| **Mainnet · Day 100 realm** | [gno.land/r/nym-finney001/day100](https://gno.land/r/nym-finney001/day100) (block `2,327,983`, approved & live · [Founding Badge #1](https://gno.land/r/nym-finney001/day100:badge/g1z98djfjxyccp6hnlhehuprqq4xwtjkrlwqnkz0) claimed at block `2,332,393`) |
+| **Mainnet · Day 100 Tavern** | [gno.land/r/nym-finney001/tavern](https://gno.land/r/nym-finney001/tavern) (block `2,328,027`, approved & live · Signature `#1` live) |
+| **Mainnet · Milestone package** | [gno.land/p/nym-finney001/milestone](https://gno.land/p/nym-finney001/milestone) (block `2,327,957`, approved & live) |
+| **Onyx testnet** | [onyx.testnets.gno.land/r/nym-finney001/day100](https://onyx.testnets.gno.land/r/nym-finney001/day100) (all 3 packages published & approved) |
 
 ![The Day 100 start page](docs/hero.jpg)
 
@@ -73,16 +75,7 @@ ends on a card to share and a numbered badge to claim on gno.land.
 
 ## How it fits together
 
-```mermaid
-flowchart LR
-  V["Visitor"] -->|"address or @username"| W["Day 100 web app"]
-  W -->|"reads transactions"| I[("gno.land tx-indexer<br/>mainnet + Onyx")]
-  W -->|"resolves usernames"| N["r/sys/users"]
-  V -->|"Claim, signed in Adena"| D["r/day100"]
-  D -->|"Add"| M["p/milestone"]
-  T["r/tavern"] -->|"BadgeOf"| D
-  G["gnoweb"] -->|"Render"| D
-```
+![How Day 100 fits together: the story web app and the three Gno packages live on gno.land mainnet](docs/how-it-works.jpg)
 
 Reading a story needs no wallet and stores nothing. Only claiming a badge or
 signing the Tavern writes to the chain, and you sign each one yourself.
