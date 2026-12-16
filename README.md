@@ -14,7 +14,7 @@ ends on a card to share and a numbered badge to claim on gno.land.
 | | |
 |---|---|
 | **Live app** | [first100days.vercel.app](https://first100days.vercel.app) |
-| **Demo video (90s)** | [Watch on YouTube](https://www.youtube.com/watch?v=wTWBVsAdNUM) |
+| **Demo video (90s)** | [Watch on YouTube](https://www.youtube.com/watch?v=g65Rq2Dfxh0) |
 | **Realm on mainnet** | [gno.land/r/nym-finney001/day100](https://gno.land/r/nym-finney001/day100) (live: all 3 packages deployed & approved, Founding badge #1 & [Tavern](https://gno.land/r/nym-finney001/tavern) live) |
 | **Realm on testnet** | [onyx.testnets.gno.land/r/nym-finney001/day100](https://onyx.testnets.gno.land/r/nym-finney001/day100) (live: all 3 packages published and approved) |
 
