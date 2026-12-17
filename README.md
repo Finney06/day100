@@ -49,6 +49,11 @@ ends on a card to share and a numbered badge to claim on gno.land.
 - **A badge other apps can build on.** `HasBadge(addr)` and `BadgeOf(addr)`
   are public. The Tavern gates its guestbook on the badge with one import
   and one call.
+- **Another team's app already uses it.** [Bellcote](https://bellcote.vercel.app),
+  a separate Gnome Tavern build, sends Telegram and Discord alerts from the
+  `Claim` event the realm already emits, with no extra code here. Anyone can
+  get a ping [when a new Founding badge is claimed](https://bellcote.vercel.app/sign/?action=watch&pkg=gno.land/r/nym-finney001/day100&event=Claim&attr=founding&value=true),
+  and a builder when someone votes for their realm.
 - **Founding badges, proven by the chain.** Every claim is stamped with the
   gno.land day of its block. Badges claimed on or before Day 100 are
   **Founding badges**, and any realm can check one with
